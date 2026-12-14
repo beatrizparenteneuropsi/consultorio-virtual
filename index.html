@@ -473,6 +473,10 @@
     </aside>
 
     <main class="main-content">
+      <div id="driveBanner" style="display:none; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; background:#FFF1F1; border:1px solid rgba(160,50,50,0.45); border-radius:12px; padding:10px 14px; margin-bottom:14px; font-size:0.86rem;">
+        <span>⚠️ Você tem alterações que não foram enviadas ao Drive.</span>
+        <button type="button" class="btn btn-sm btn-primary" onclick="driveUpload()">☁️ Enviar para o Drive agora</button>
+      </div>
       <div id="backupBanner" style="display:none; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; background:#FFF8E8; border:1px solid rgba(182,141,64,0.45); border-radius:12px; padding:10px 14px; margin-bottom:14px; font-size:0.86rem;">
         <span>Faça um backup dos dados.</span>
         <button type="button" class="btn btn-sm btn-gold" onclick="exportBackup()">💾 Fazer backup agora</button>
@@ -4633,7 +4637,23 @@ Qualquer dúvida, estou à disposição. — Dra. Beatriz Parente`;
 
     function driveConfigured() { return !!GOOGLE_CLIENT_ID; }
     function driveMarker() { try { return JSON.parse(localStorage.getItem(DRIVE_MARKER) || '{}'); } catch (e) { return {}; } }
-    function setDriveMarker(o) { try { localStorage.setItem(DRIVE_MARKER, JSON.stringify(o)); } catch (e) {} }
+    function setDriveMarker(o) { try { localStorage.setItem(DRIVE_MARKER, JSON.stringify(o)); } catch (e) {} setTimeout(renderDriveBanner, 0); }
+    function driveNaoEnviado() {
+      if (!driveConfigured()) return false;
+      if (!appState.patients.some(p => p.id !== 'p1')) return false;
+      const mk = driveMarker();
+      return !mk.at || (appState.updatedAt || '') > mk.at;
+    }
+    function renderDriveBanner() {
+      const el = document.getElementById('driveBanner');
+      if (el) el.style.display = driveNaoEnviado() ? 'flex' : 'none';
+    }
+    window.addEventListener('beforeunload', e => {
+      if (driveNaoEnviado()) { e.preventDefault(); e.returnValue = 'Você tem alterações que não foram enviadas ao Drive.'; return e.returnValue; }
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') renderDriveBanner();
+    });
     function fmtDateTime(iso) { return new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }); }
 
     function loadGis() {
@@ -4942,6 +4962,7 @@ Qualquer dúvida, estou à disposição. — Dra. Beatriz Parente`;
       renderPatientHistory();
       renderFinance();
       renderBackupBanner();
+      renderDriveBanner();
       renderDriveStatus();
     }
 
