@@ -2817,7 +2817,7 @@
       const msg = (body && body.error && body.error.message) || '';
       if (status === 400 && /API key/i.test(msg)) return 'A chave foi recusada pelo Google. Confira se copiou inteira.';
       if (status === 401 || status === 403) return 'O Google recusou o acesso (' + status + '). Confira a chave e se a API Gemini está ativa no projeto. ' + msg;
-      if (status === 404) return 'Modelo não encontrado. Escolha outro modelo na lista (Testar conexão atualiza a lista).';
+      if (status === 404) return 'Modelo não encontrado para esta chave. ' + msg;
       if (status === 429) return 'Limite de uso do Google atingido. Aguarde alguns minutos e tente de novo.';
       if (status >= 500) return 'O serviço do Google está instável agora. Tente de novo em instantes.';
       return 'Erro ' + status + ': ' + msg;
@@ -2864,22 +2864,35 @@
       geminiStatus('Testando…');
       const key = await geminiGetKey();
       if (!key) return geminiStatus('Salve a chave primeiro.', true);
+      const sel = document.getElementById('geminiModelSel');
+      let todos = [], avisoLista = '';
       try {
         const r = await geminiFetch('/models?pageSize=200', {}, key);
         const j = await r.json().catch(() => null);
-        if (!r.ok) return geminiStatus(geminiErro(r.status, j), true);
-        const nomes = (j.models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent'))
-          .map(m => m.name.replace(/^models\//, '')).filter(n => /flash/.test(n) && !/lite|image|tts|live|audio-dialog|embedding|robotics|computer/.test(n));
-        const ver = n => (n.match(/(\d+(?:\.\d+)?)/) || [0, 0])[1] * 1;
-        nomes.sort((a, b) => (/preview|exp/.test(a) - /preview|exp/.test(b)) || ver(b) - ver(a));
-        const sel = document.getElementById('geminiModelSel');
-        const atual = sel.value;
-        sel.innerHTML = nomes.map(n => `<option value="${snEsc(n)}">${snEsc(n)}</option>`).join('') || '<option value="gemini-2.5-flash">gemini-2.5-flash</option>';
-        if (atual && nomes.includes(atual)) sel.value = atual;
-        try { localStorage.setItem(GEM_MODEL_STORE, sel.value); } catch (e) {}
-        const out = await geminiCall(sel.value, [{ text: 'Responda em JSON: {"ok":"Conexão clínica ativa."}' }]);
-        geminiStatus('✅ Sucesso! O Google Gemini respondeu: ' + (geminiJson(out).ok || 'ok') + ' (modelo ' + sel.value + ')');
-      } catch (e) { geminiStatus('❌ ' + e.message, true); }
+        if (r.ok) todos = (j.models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent')).map(m => m.name.replace(/^models\//, ''));
+        else if (r.status === 401 || r.status === 403 || r.status === 429) return geminiStatus('❌ ' + geminiErro(r.status, j), true);
+        else avisoLista = ' (a lista de modelos não pôde ser lida: ' + r.status + ' ' + ((j && j.error && j.error.message) || '') + ')';
+      } catch (e) { return geminiStatus('❌ ' + e.message, true); }
+      const ver = n => (n.match(/(\d+(?:\.\d+)?)/) || [0, 0])[1] * 1;
+      let cand = todos.filter(n => /flash/.test(n) && !/lite|image|tts|live|audio-dialog|embedding|robotics|computer|thinking/.test(n));
+      cand.sort((a, b) => (/preview|exp/.test(a) - /preview|exp/.test(b)) || ver(b) - ver(a));
+      if (!cand.length) cand = todos.filter(n => /^gemini/.test(n) && !/image|tts|live|embedding|robotics|computer/.test(n)).slice(0, 8);
+      if (!cand.length) cand = ['gemini-flash-latest', 'gemini-2.5-flash', 'gemini-2.0-flash'];
+      const escolhido = sel.value && cand.includes(sel.value) ? [sel.value, ...cand.filter(n => n !== sel.value)] : cand;
+      sel.innerHTML = cand.map(n => `<option value="${snEsc(n)}">${snEsc(n)}</option>`).join('');
+      let ultimo = null;
+      for (const m of escolhido.slice(0, 6)) {
+        geminiStatus('Testando o modelo ' + m + '…');
+        try {
+          const out = await geminiCall(m, [{ text: 'Responda em JSON: {"ok":"Conexão clínica ativa."}' }]);
+          sel.value = m; geminiModelChanged();
+          return geminiStatus('✅ Sucesso! O Google Gemini respondeu: ' + (geminiJson(out).ok || 'ok') + ' (modelo ' + m + ')' + avisoLista);
+        } catch (e) {
+          ultimo = e;
+          if (!(e.status === 404 || e.status === 400)) break;
+        }
+      }
+      geminiStatus('❌ ' + (ultimo ? ultimo.message : 'Falha no teste.') + (ultimo && ultimo.raw ? ' [Google: ' + ultimo.raw + ']' : '') + avisoLista + (todos.length ? ' Modelos que a chave enxerga: ' + todos.slice(0, 12).join(', ') + '.' : ''), true);
     }
     function geminiModelChanged() {
       try { localStorage.setItem(GEM_MODEL_STORE, document.getElementById('geminiModelSel').value); } catch (e) {}
