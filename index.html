@@ -698,20 +698,31 @@
                 </div>
               </div>
               <div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px;">
-                <span id="speakerStatusPill" class="speaker-pill speaker-psi">🎙️ Falante ativo: Dra. Beatriz</span>
+                <span id="speakerStatusPill" class="speaker-pill speaker-psi" onclick="switchSpeaker()" style="cursor:pointer;" title="Toque para alternar">🎙️ Falante ativo: Dra. Beatriz</span>
                 <label style="display:inline-flex; align-items:center; gap:6px; font-size:0.74rem; font-weight:600; cursor:pointer; margin:0;">
                   <input type="checkbox" id="autoTurnToggle" checked style="width:auto;" />
                   Detectar turnos por pausa e fala
+                </label>
+                <label style="display:inline-flex; align-items:center; gap:6px; font-size:0.74rem; font-weight:600; margin:0;">
+                  Pausa para trocar de falante
+                  <select id="pauseSelect" onchange="savePause()" style="width:auto;">
+                    <option value="2">2 s (rápido)</option>
+                    <option value="3.2" selected>3 s (normal)</option>
+                    <option value="5">5 s (lento)</option>
+                  </select>
                 </label>
               </div>
             </div>
 
             <div style="display:flex; flex-wrap:wrap; gap:8px;">
               <button type="button" id="toggleVoiceBtn" class="btn btn-primary" onclick="toggleVoiceRecording()">🎙️ Gravar Sessão</button>
-              <button type="button" id="switchSpeakerBtn" class="btn btn-sage" onclick="switchSpeaker()">🔄 Alternar Falante (Tab)</button>
+              <button type="button" id="switchSpeakerBtn" class="btn btn-sage" style="min-height:52px; font-size:1rem; flex:1 1 220px;" onclick="switchSpeaker()">🔄 Alternar Falante (Tab)</button>
               <button type="button" id="finishAudioBtn" class="btn btn-gold" onclick="finishAndProcessSession()" style="display:none;">💾 Concluir & Processar SmartNotes</button>
               <button type="button" id="synthFromNotesBtn" class="btn btn-outline" onclick="synthesizeFromNotes()">✍️ Gerar síntese das anotações</button>
+              <button type="button" id="aiRecBtn" class="btn btn-primary" style="min-height:52px; font-size:1rem; flex:1 1 260px;" onclick="toggleAiRecording()">🎙️ Gravar Sessão (mãos livres · IA)</button>
+              <button type="button" id="aiFinishBtn" class="btn btn-gold" style="display:none; min-height:52px;" onclick="finishAiSession()">✨ Concluir & Gerar SmartNotes com IA</button>
             </div>
+            <div id="aiRecStatus" style="margin-top:8px; font-size:0.86rem; font-weight:600; color:var(--bordo);"></div>
             <div id="voiceDictationTip" style="margin-top:10px; font-size:0.8rem; color:var(--text-muted);">
               ✍️ Prefere ditar ou escrever? No iPad, toque no <strong>microfone do teclado</strong> (ou escreva com a Apple Pencil) nas Anotações e use <strong>Gerar síntese das anotações</strong>.
             </div>
@@ -1221,6 +1232,29 @@
             <p class="page-desc">Senha opcional (com criptografia) e exportação completa dos dados locais.</p>
           </div>
         </div>
+
+        <div class="card" id="geminiCard" style="margin-bottom:18px; border-left:4px solid var(--sage);">
+          <h3 style="font-size:1.2rem; color:var(--bordo); margin-bottom:6px;">🧠 Inteligência Clínica (Google Gemini API)</h3>
+          <p style="font-size:0.84rem; color:var(--text-muted); line-height:1.6; margin-bottom:10px;">
+            Opcional. Com a chave, o botão <strong>"Gravar Sessão (mãos livres · IA)"</strong> grava o áudio, separa quem falou (psicóloga/paciente) e gera uma síntese clínica aprofundada. Sem a chave, o motor local continua funcionando normalmente.
+          </p>
+          <div style="background:#FFF8E8; border:1px solid rgba(182,141,64,0.45); border-radius:10px; padding:10px 12px; font-size:0.82rem; line-height:1.6; margin-bottom:10px;">
+            <strong>⚠️ Sigilo e LGPD:</strong> o áudio e a transcrição são enviados ao Google. Na camada gratuita, o Google pode usar o conteúdo para melhorar seus produtos e revisores humanos podem lê-lo. <strong>Ative o faturamento no projeto do Google Cloud</strong> (camada paga: o Google informa que não usa o conteúdo para melhorar produtos) e informe o paciente no termo de consentimento. O site não consegue verificar se o faturamento está ativo. O nome do paciente não é enviado, mas o que for falado no áudio, sim.
+          </div>
+          <div id="geminiKeyState" style="font-size:0.84rem; margin-bottom:8px;"></div>
+          <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:8px;">
+            <input type="password" id="geminiKeyInput" placeholder="Cole aqui a chave da API do Gemini" autocomplete="off" style="flex:1 1 260px;" />
+            <button type="button" class="btn btn-primary" onclick="geminiSaveKey()">💾 Salvar chave</button>
+            <button type="button" class="btn btn-outline" onclick="geminiTestConnection()">🧪 Testar conexão</button>
+            <button type="button" class="btn btn-outline" onclick="geminiRemoveKey()">🗑️ Remover</button>
+          </div>
+          <label style="font-size:0.8rem; font-weight:600;">Modelo
+            <select id="geminiModelSel" onchange="geminiModelChanged()" style="width:auto; margin-left:6px;"><option value="gemini-2.5-flash">gemini-2.5-flash</option></select>
+          </label>
+          <div id="geminiStatus" style="font-size:0.84rem; margin-top:8px; line-height:1.5;"></div>
+          <p style="font-size:0.76rem; color:var(--text-muted); margin-top:8px; line-height:1.5;">A chave fica só neste aparelho (criptografada se a senha do consultório estiver ativa) e <strong>não entra nos backups nem no Drive</strong>: em cada aparelho, cole a chave uma vez.</p>
+        </div>
+
 
         <div class="card" style="margin-bottom:18px; border-left:4px solid var(--gold);">
           <h3 style="font-size:1.2rem; color:var(--bordo); margin-bottom:6px;">📱 Dicas para usar no iPad</h3>
@@ -2631,17 +2665,29 @@
       }
     }
 
+    let lastInferUncertain = false;
     function inferSpeakerFromUtterance(text, fallbackSpeaker) {
-      const t = (text || '').trim().toLowerCase();
+      const t = (text || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      lastInferUncertain = false;
       if (!t) return fallbackSpeaker;
-
-      // Perguntas, intervenções ou direcionamentos costumam ser da psicóloga
-      const psiStarts = /^(como|o que|qual|quais|por que|porque|quando|onde|você|voce|lembra|tenta|vamos|e aí|e ai|como você|como voce|o que você|o que voce)/;
-      // Relatos pessoais em 1ª pessoa costumam ser do paciente
-      const pacStarts = /^(eu |hoje eu|eu tô|eu to|eu estou|eu sinto|eu acho|eu fico|eu não|eu nao|não tô|nao to|não consigo|nao consigo|minha |meu |no trabalho|na faculdade|em casa)/;
-
-      if (t.endsWith('?') || psiStarts.test(t)) return 'Dra. Beatriz';
-      if (pacStarts.test(t)) return 'Paciente';
+      let psi = 0, pac = 0;
+      // Marcas típicas da fala da psicóloga: perguntas, devolutivas, convites a continuar
+      if (/\?\s*$/.test(t)) psi += 3;
+      if (/^(como|o que|qual|quais|por que|porque|quando|onde|quem|voce|lembra|tenta|vamos|e ai|e entao|entendi|certo|ok|faz sentido|percebo|imagino)\b/.test(t)) psi += 2;
+      if (/\b(me conta|me fala|pode me (contar|falar|dizer)|conta mais|como voce (se )?(sente|sentiu|esta)|o que voce|voce (acha|percebe|consegue|gostaria|quer)|vamos (tentar|ver|conversar|falar)|isso que voce|na ultima sessao|nossa sessao|esse sentimento|o que veio|que bom|compreendo|e como foi)\b/.test(t)) psi += 3;
+      if (/\b(por que voce|qual (foi|e|era)|que te trouxe|te faco|te pergunto|voce esta aqui)\b/.test(t)) psi += 3;
+      // Marcas típicas do paciente: relato em 1ª pessoa, queixas, respostas curtas
+      if (/^(eu|hoje eu|minha|meu|minhas|meus|no trabalho|na faculdade|em casa|ontem|semana passada|sim|nao|pois e|e que|tipo)\b/.test(t)) pac += 2;
+      const primeira = (t.match(/\b(eu|me|minha|meu|minhas|meus|comigo|to|estou|fiquei|sinto|senti|consigo|acho|tenho|fico)\b/g) || []).length;
+      pac += Math.min(primeira, 4);
+      if (/\b(nao consigo|nao aguento|nao sei|me sinto|tenho medo|fico (ansios|triste|mal|nervos)|chorei|briguei|dormi|acordei|meu (pai|mae|marido|namorad|chefe)|minha (mae|irma|chefe))/.test(t)) pac += 3;
+      const palavras = t.split(/\s+/).length;
+      // sinais dos dois lados (ex.: pergunta + resposta na mesma fala) => provavelmente duas pessoas no mesmo trecho
+      if (psi > 0 && pac > 0 && (Math.abs(psi - pac) <= 2 || palavras > 22)) lastInferUncertain = true;
+      if (palavras > 30) lastInferUncertain = true; // bloco longo sem pontuação costuma misturar duas pessoas
+      if (psi > pac) return 'Dra. Beatriz';
+      if (pac > psi) return 'Paciente';
+      lastInferUncertain = true;
       return fallbackSpeaker;
     }
 
@@ -2658,7 +2704,9 @@
       const raw = currentBufferText.trim();
       if (!raw) return;
       const autoTurn = document.getElementById('autoTurnToggle')?.checked;
+      lastInferUncertain = false;
       const speakerToUse = overrideSpeaker || (autoTurn ? inferSpeakerFromUtterance(raw, currentSpeaker) : currentSpeaker);
+      const incerto = !overrideSpeaker && !!autoTurn && lastInferUncertain;
       currentSpeaker = speakerToUse;
       updateSpeakerBadge();
 
@@ -2668,12 +2716,14 @@
         if (lastSeg && lastSeg.speaker === speakerToUse && (elapsedSeconds - lastSeg.endSec) <= 2) {
           lastSeg.text = `${lastSeg.text} ${clean}`;
           lastSeg.endSec = elapsedSeconds;
+          if (incerto) lastSeg.incerto = true;
         } else {
           transcriptSegments.push({
             speaker: speakerToUse,
             startSec: segmentStartSec,
             endSec: elapsedSeconds,
-            text: clean
+            text: clean,
+            incerto: incerto
           });
         }
       }
@@ -2698,12 +2748,365 @@
         if (!isRecording) return;
         const autoTurn = document.getElementById('autoTurnToggle')?.checked;
         if (!autoTurn) return;
-        if (currentBufferText.trim() && (Date.now() - lastSpeechTimestamp) >= 3200) {
+        if (currentBufferText.trim() && (Date.now() - lastSpeechTimestamp) >= pauseMs()) {
           commitCurrentSpeakerBuffer();
           currentSpeaker = (currentSpeaker === 'Dra. Beatriz') ? 'Paciente' : 'Dra. Beatriz';
           updateSpeakerBadge();
         }
       }, 600);
+    }
+
+    // =========================================================================
+    // INTELIGÊNCIA CLÍNICA (Google Gemini): gravação mãos livres + separação de falantes + síntese
+    // O áudio fica só na memória do aparelho até ser enviado e é descartado após o sucesso.
+    // =========================================================================
+    const GEM_KEY_STORE = 'consultorio_gemini_key', GEM_MODEL_STORE = 'consultorio_gemini_model';
+    const GEM_BASE = 'https://generativelanguage.googleapis.com/v1beta';
+    const AI_CHUNK_MS = 12 * 60 * 1000; // partes de 12 min (mantém cada envio abaixo do limite de 20 MB)
+    let aiParts = [], aiRecording = false, aiStopping = false, aiRec = null, aiStream = null, aiMime = '';
+    let aiSegTimer = null, aiTick = null, aiSec = 0, aiSegStart = 0, aiWake = null, aiAbort = null, aiBusy = false;
+
+    async function geminiGetKey() {
+      let raw = '';
+      try { raw = localStorage.getItem(GEM_KEY_STORE) || ''; } catch (e) {}
+      if (!raw) return '';
+      const box = readVault(raw);
+      if (box) {
+        if (!vaultKey || vaultSalt !== box.salt) return '';
+        try { return await unseal(box, vaultKey); } catch (e) { return ''; }
+      }
+      if (vaultKey) { try { localStorage.setItem(GEM_KEY_STORE, await seal(raw, vaultKey, vaultSalt)); } catch (e) {} }
+      return raw;
+    }
+    async function geminiSaveKey() {
+      const inp = document.getElementById('geminiKeyInput');
+      const k = inp.value.trim();
+      if (!/^[A-Za-z0-9._\-]{20,}$/.test(k)) return geminiStatus('Essa chave não parece válida (sem espaços, com pelo menos 20 caracteres). Copie de novo pelo botão "Copiar chave".', true);
+      try { localStorage.setItem(GEM_KEY_STORE, vaultKey ? await seal(k, vaultKey, vaultSalt) : k); } catch (e) { return geminiStatus('Não consegui salvar a chave neste aparelho.', true); }
+      inp.value = '';
+      geminiStatus('Chave salva' + (vaultKey ? ' (criptografada com a senha do consultório).' : ' neste aparelho. Ative a senha para criptografá-la.') + ' Toque em "Testar conexão".');
+      renderGeminiCard();
+    }
+    function geminiRemoveKey() {
+      if (!confirm('Remover a chave do Gemini deste aparelho?')) return;
+      try { localStorage.removeItem(GEM_KEY_STORE); } catch (e) {}
+      geminiStatus('Chave removida.');
+      renderGeminiCard();
+    }
+    function geminiStatus(msg, erro) {
+      const el = document.getElementById('geminiStatus');
+      if (el) { el.textContent = msg; el.style.color = erro ? '#A03232' : 'var(--text-main)'; }
+    }
+    async function renderGeminiCard() {
+      const el = document.getElementById('geminiKeyState');
+      if (!el) return;
+      let raw = ''; try { raw = localStorage.getItem(GEM_KEY_STORE) || ''; } catch (e) {}
+      const k = await geminiGetKey();
+      el.textContent = !raw ? 'Nenhuma chave salva.' : (k ? '✅ Chave salva neste aparelho' + (readVault(raw) ? ' (criptografada).' : '.') : '⚠️ Há uma chave salva, mas ela não pôde ser lida com a senha atual. Cole a chave de novo.');
+      let m = ''; try { m = localStorage.getItem(GEM_MODEL_STORE) || ''; } catch (e) {}
+      const sel = document.getElementById('geminiModelSel');
+      if (sel && m && ![...sel.options].some(o => o.value === m)) sel.add(new Option(m, m));
+      if (sel && m) sel.value = m;
+    }
+    function geminiModel() {
+      const sel = document.getElementById('geminiModelSel');
+      let m = sel && sel.value; if (!m) { try { m = localStorage.getItem(GEM_MODEL_STORE) || ''; } catch (e) {} }
+      return m || 'gemini-2.5-flash';
+    }
+    function geminiErro(status, body) {
+      const msg = (body && body.error && body.error.message) || '';
+      if (status === 400 && /API key/i.test(msg)) return 'A chave foi recusada pelo Google. Confira se copiou inteira.';
+      if (status === 401 || status === 403) return 'O Google recusou o acesso (' + status + '). Confira a chave e se a API Gemini está ativa no projeto. ' + msg;
+      if (status === 404) return 'Modelo não encontrado. Escolha outro modelo na lista (Testar conexão atualiza a lista).';
+      if (status === 429) return 'Limite de uso do Google atingido. Aguarde alguns minutos e tente de novo.';
+      if (status >= 500) return 'O serviço do Google está instável agora. Tente de novo em instantes.';
+      return 'Erro ' + status + ': ' + msg;
+    }
+    let geminiAuthMode = 'header';
+    // Tenta enviar a chave no cabeçalho; se o navegador bloquear (CORS/rede), tenta pela URL.
+    async function geminiFetch(path, init, key) {
+      const mk = mode => {
+        const u = GEM_BASE + path + (mode === 'query' ? (path.includes('?') ? '&' : '?') + 'key=' + encodeURIComponent(key) : '');
+        const h = { ...(init.headers || {}) };
+        if (mode === 'header') h['x-goog-api-key'] = key;
+        return fetch(u, { ...init, headers: h });
+      };
+      const ordem = geminiAuthMode === 'header' ? ['header', 'query'] : ['query', 'header'];
+      let err;
+      for (const m of ordem) {
+        try { const r = await mk(m); geminiAuthMode = m; return r; }
+        catch (e) { if (e.name === 'AbortError') throw e; err = e; }
+      }
+      throw new Error('Não consegui falar com o Google (' + ((err && err.message) || 'falha de rede') + '). Verifique: internet funcionando; bloqueadores de anúncio/privacidade desligados para este site; rede da clínica sem bloqueio a googleapis.com; e se a chave tem restrição de site correta.');
+    }
+    async function geminiCall(model, parts, signal) {
+      const key = await geminiGetKey();
+      if (!key) throw new Error('Chave do Gemini não configurada (aba Backup & LGPD).');
+      const r = await geminiFetch(`/models/${encodeURIComponent(model)}:generateContent`, {
+        method: 'POST', signal,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: { temperature: 0.2, responseMimeType: 'application/json' } })
+      }, key);
+      let j = null; try { j = await r.json(); } catch (e) {}
+      if (!r.ok) { const er = new Error(geminiErro(r.status, j)); er.status = r.status; er.raw = (j && j.error && j.error.message) || ''; throw er; }
+      const cand = j && j.candidates && j.candidates[0];
+      if (!cand || !cand.content || !cand.content.parts) throw new Error('O Google não devolveu texto' + (j && j.promptFeedback && j.promptFeedback.blockReason ? ' (bloqueado: ' + j.promptFeedback.blockReason + ')' : '.'));
+      return cand.content.parts.map(p => p.text || '').join('');
+    }
+    function geminiJson(txt) {
+      let t = String(txt || '').trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
+      try { return JSON.parse(t); } catch (e) {}
+      const a = t.indexOf('{'), b = t.lastIndexOf('}');
+      if (a >= 0 && b > a) { try { return JSON.parse(t.slice(a, b + 1)); } catch (e) {} }
+      throw new Error('A resposta da IA veio em formato inesperado. Tente de novo.');
+    }
+    async function geminiTestConnection() {
+      geminiStatus('Testando…');
+      const key = await geminiGetKey();
+      if (!key) return geminiStatus('Salve a chave primeiro.', true);
+      try {
+        const r = await geminiFetch('/models?pageSize=200', {}, key);
+        const j = await r.json().catch(() => null);
+        if (!r.ok) return geminiStatus(geminiErro(r.status, j), true);
+        const nomes = (j.models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent'))
+          .map(m => m.name.replace(/^models\//, '')).filter(n => /flash/.test(n) && !/lite|image|tts|live|audio-dialog|embedding|robotics|computer/.test(n));
+        const ver = n => (n.match(/(\d+(?:\.\d+)?)/) || [0, 0])[1] * 1;
+        nomes.sort((a, b) => (/preview|exp/.test(a) - /preview|exp/.test(b)) || ver(b) - ver(a));
+        const sel = document.getElementById('geminiModelSel');
+        const atual = sel.value;
+        sel.innerHTML = nomes.map(n => `<option value="${snEsc(n)}">${snEsc(n)}</option>`).join('') || '<option value="gemini-2.5-flash">gemini-2.5-flash</option>';
+        if (atual && nomes.includes(atual)) sel.value = atual;
+        try { localStorage.setItem(GEM_MODEL_STORE, sel.value); } catch (e) {}
+        const out = await geminiCall(sel.value, [{ text: 'Responda em JSON: {"ok":"Conexão clínica ativa."}' }]);
+        geminiStatus('✅ Sucesso! O Google Gemini respondeu: ' + (geminiJson(out).ok || 'ok') + ' (modelo ' + sel.value + ')');
+      } catch (e) { geminiStatus('❌ ' + e.message, true); }
+    }
+    function geminiModelChanged() {
+      try { localStorage.setItem(GEM_MODEL_STORE, document.getElementById('geminiModelSel').value); } catch (e) {}
+    }
+
+    // ---------- gravação mãos livres ----------
+    function aiPickMime() {
+      if (!window.MediaRecorder) return '';
+      for (const c of ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus']) {
+        try { if (MediaRecorder.isTypeSupported(c)) return c; } catch (e) {}
+      }
+      return '';
+    }
+    async function aiAcquireWake() {
+      try { if (navigator.wakeLock && !aiWake) { aiWake = await navigator.wakeLock.request('screen'); aiWake.addEventListener('release', () => { aiWake = null; }); } } catch (e) {}
+    }
+    function aiReleaseWake() { try { if (aiWake) aiWake.release(); } catch (e) {} aiWake = null; }
+    document.addEventListener('visibilitychange', () => {
+      if (!aiRecording) return;
+      if (document.visibilityState === 'visible') {
+        aiAcquireWake();
+        if (aiRec && aiRec.state === 'inactive') showToast('⚠️ A gravação pode ter parado enquanto a tela estava apagada. Confira o tempo.');
+      }
+    });
+    window.addEventListener('beforeunload', e => {
+      if (aiRecording || aiParts.length) { e.preventDefault(); e.returnValue = 'Há uma gravação ainda não processada.'; return e.returnValue; }
+    });
+    function aiRenderUi() {
+      const b = document.getElementById('aiRecBtn'), f = document.getElementById('aiFinishBtn'), s = document.getElementById('aiRecStatus');
+      if (!b) return;
+      b.innerHTML = aiRecording ? '⏹️ Parar Gravação' : '🎙️ Gravar Sessão (mãos livres · IA)';
+      b.className = aiRecording ? 'btn btn-gold' : 'btn btn-primary';
+      f.style.display = (!aiRecording && aiParts.length && !aiBusy) ? 'inline-flex' : 'none';
+      const mm = String(Math.floor(aiSec / 60)).padStart(2, '0'), ss = String(aiSec % 60).padStart(2, '0');
+      s.textContent = aiRecording ? `🔴 Gravando ${mm}:${ss} — mantenha o iPad com a tela ligada e o site aberto.`
+        : aiParts.length ? `Gravação pronta (${mm}:${ss}). Toque em "Concluir & Gerar SmartNotes com IA".` : '';
+    }
+    function aiStartSegment() {
+      const chunks = [];
+      aiRec = new MediaRecorder(aiStream, aiMime ? { mimeType: aiMime, audioBitsPerSecond: 32000 } : { audioBitsPerSecond: 32000 });
+      aiSegStart = Date.now();
+      aiRec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+      aiRec.onstop = () => {
+        if (chunks.length) aiParts.push({ blob: new Blob(chunks, { type: aiRec.mimeType || aiMime || 'audio/webm' }), dur: Math.round((Date.now() - aiSegStart) / 1000) });
+        if (aiRecording && !aiStopping) { aiStartSegment(); return; }
+        aiFinishRecording();
+      };
+      aiRec.start();
+      aiSegTimer = setTimeout(() => { try { if (aiRec.state === 'recording') aiRec.stop(); } catch (e) {} }, AI_CHUNK_MS);
+    }
+    function aiFinishRecording() {
+      aiRecording = false; aiStopping = false;
+      clearInterval(aiTick); clearTimeout(aiSegTimer);
+      try { aiStream && aiStream.getTracks().forEach(t => t.stop()); } catch (e) {}
+      aiStream = null; aiReleaseWake(); aiRenderUi();
+      showToast(aiParts.length ? 'Gravação encerrada. Toque em Concluir para gerar o SmartNotes.' : 'Nenhum áudio foi captado.');
+    }
+    async function toggleAiRecording() {
+      if (aiRecording) {
+        aiStopping = true; clearTimeout(aiSegTimer);
+        try { aiRec.stop(); } catch (e) { aiFinishRecording(); }
+        return;
+      }
+      if (aiBusy) return;
+      if (!window.MediaRecorder || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        return alert('Este navegador não permite gravar áudio. Use o Safari ou o Chrome atualizados.');
+      }
+      if (!(await geminiGetKey())) {
+        alert('Antes de usar a IA, cole a chave do Google Gemini na aba "Backup & LGPD" (cartão Inteligência Clínica).');
+        return switchTab('backup');
+      }
+      if (aiParts.length && !confirm('Existe uma gravação anterior que ainda não foi processada. Descartá-la e começar outra?')) return;
+      const pac = P(document.getElementById('recordPatientSelect').value);
+      if (pac && !pac.consent.gravacao) {
+        if (!confirm('Este paciente ainda não tem consentimento de gravação registrado.\n\nO paciente concordou com a gravação e a transcrição desta sessão? OK registra o consentimento de hoje; Cancelar não grava.')) return;
+        pac.consent.gravacao = true; pac.consent.gravacaoData = todayIso; saveState();
+      }
+      try { aiStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+      catch (e) { return alert('Não consegui acessar o microfone. Permita o microfone para este site nos Ajustes do navegador.'); }
+      aiParts = []; aiSec = 0; aiStopping = false; aiMime = aiPickMime();
+      aiRecording = true;
+      await aiAcquireWake();
+      aiStartSegment();
+      aiTick = setInterval(() => { aiSec++; aiRenderUi(); }, 1000);
+      aiRenderUi();
+    }
+
+    // ---------- processamento ----------
+    function aiProg(passo, total, titulo, detalhe) {
+      const box = document.getElementById('aiProgress');
+      box.style.display = 'flex';
+      document.getElementById('aiProgTitle').textContent = titulo;
+      document.getElementById('aiProgDetail').textContent = detalhe || '';
+      document.getElementById('aiProgBar').style.width = Math.round(passo / total * 100) + '%';
+    }
+    function aiProgHide() { document.getElementById('aiProgress').style.display = 'none'; }
+    function aiCancel() { try { aiAbort && aiAbort.abort(); } catch (e) {} }
+    function blobToB64(blob) {
+      return new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.onerror = () => rej(new Error('Não consegui ler o áudio.')); fr.readAsDataURL(blob); });
+    }
+    const AI_PROMPT_TRANSCR = `Você receberá o áudio de uma sessão de psicologia/neuropsicologia em português do Brasil, entre a psicóloga (Dra. Beatriz) e uma pessoa atendida.
+Tarefa: transcreva fielmente, com pontuação, separando as falas por quem falou. Identifique quem é quem pela voz e pelo contexto: a psicóloga conduz, pergunta, acolhe e faz intervenções; a pessoa atendida relata. Se houver uma terceira voz (acompanhante), use "outro".
+Regras: não invente nada; trechos incompreensíveis ficam como [inaudível]; não resuma; não inclua comentários seus.
+Responda SOMENTE em JSON: {"falas":[{"falante":"psicologa|paciente|outro","inicio":"mm:ss","texto":"..."}]} em que "inicio" é o instante da fala neste áudio.`;
+    const AI_PROMPT_SINTESE = `Você é um assistente de apoio à documentação de uma psicóloga clínica e neuropsicóloga brasileira. A seguir está a transcrição, já separada por falante, de uma sessão. A profissional revisará tudo; você não decide nada.
+Escreva uma síntese clínica aprofundada em português do Brasil, em texto simples (sem markdown), com as seções, nesta ordem:
+CONTEXTO E QUEIXA DA SESSÃO
+CONTEÚDO E TEMAS (com trechos entre aspas e o tempo [mm:ss])
+FORMULAÇÃO COGNITIVO-EMOCIONAL (pensamentos, emoções, comportamentos, gatilhos, recursos de enfrentamento; use linguagem de hipótese: "sugere", "pode indicar")
+INTERVENÇÕES REALIZADAS PELA PSICÓLOGA
+AVALIAÇÃO DE RISCO (cite literalmente e diga quem falou; se não houve menção a suicídio, autolesão ou violência, escreva que não houve menção na transcrição)
+COMBINADOS E PRÓXIMOS PASSOS
+PONTOS PARA RETOMAR NA PRÓXIMA SESSÃO
+Regras: baseie-se apenas no que foi dito; não faça diagnóstico; não invente; se algo estiver ambíguo ou com possível erro de transcrição ou de atribuição de falante, liste em "incertezas".
+Responda SOMENTE em JSON: {"sintese":"texto com as seções","risco":["trecho literal (quem falou, [mm:ss])"],"incertezas":["..."]}`;
+    function aiParseTempo(t) {
+      const m = String(t || '').match(/(?:(\d+):)?(\d{1,2}):(\d{2})/);
+      if (!m) return null;
+      return (m[1] ? +m[1] * 3600 : 0) + (+m[2]) * 60 + (+m[3]);
+    }
+    async function aiTranscribePart(model, part, signal) {
+      const b64 = await blobToB64(part.blob);
+      const base = (part.blob.type || 'audio/webm').split(';')[0];
+      const tentativas = base === 'audio/mp4' ? ['audio/mp4', 'audio/m4a', 'audio/aac'] : [base];
+      let ultimo = null;
+      for (const mt of tentativas) {
+        try {
+          const txt = await geminiCall(model, [{ text: AI_PROMPT_TRANSCR }, { inline_data: { mime_type: mt, data: b64 } }], signal);
+          const j = geminiJson(txt);
+          if (!Array.isArray(j.falas)) throw new Error('A IA não devolveu as falas.');
+          return j.falas;
+        } catch (e) {
+          ultimo = e;
+          if (e.name === 'AbortError' || !(e.status === 400 && tentativas.length > 1)) throw e;
+        }
+      }
+      throw ultimo;
+    }
+    async function finishAiSession() {
+      if (aiBusy || aiRecording || !aiParts.length) return;
+      const pac = P(document.getElementById('recordPatientSelect').value);
+      if (!confirm('ENVIAR PARA O GOOGLE GEMINI?\n\nO áudio desta sessão (e a transcrição) será enviado ao Google para ser transcrito e resumido. O nome do paciente NÃO é enviado, mas o que for dito no áudio é enviado.\n\n• O faturamento do projeto no Google deve estar ativado (senão o Google pode usar o conteúdo para treinar modelos).\n• O paciente precisa ter sido informado e concordado com o uso de IA externa.\n\nO áudio é apagado deste aparelho depois que o processamento der certo.\n\nEnviar agora?')) return;
+      aiBusy = true; aiRenderUi();
+      aiAbort = new AbortController();
+      const model = geminiModel();
+      const total = aiParts.length + 3;
+      try {
+        aiProg(1, total, 'Preparando o áudio…', `${aiParts.length} parte(s) de gravação`);
+        const falas = [];
+        let offset = 0;
+        for (let i = 0; i < aiParts.length; i++) {
+          aiProg(2 + i, total, 'Transcrevendo e separando quem falou…', `Parte ${i + 1} de ${aiParts.length}. Isso leva alguns instantes.`);
+          const fs = await aiTranscribePart(model, aiParts[i], aiAbort.signal);
+          fs.forEach(f => falas.push({ f: f.falante, t: aiParseTempo(f.inicio), txt: String(f.texto || '').trim(), off: offset }));
+          offset += aiParts[i].dur;
+        }
+        const limpas = falas.filter(x => x.txt);
+        if (!limpas.length) throw new Error('Não foi possível entender o áudio (silêncio ou volume muito baixo).');
+        aiProg(total - 1, total, 'Lendo a sessão inteira e elaborando a síntese clínica…', 'A IA está analisando o diálogo completo.');
+        const linhas = limpas.map(x => {
+          const s = (x.t == null ? 0 : x.t) + x.off, mm = String(Math.floor(s / 60)).padStart(2, '0'), ss = String(s % 60).padStart(2, '0');
+          return `[${mm}:${ss}] ${x.f === 'psicologa' ? 'Psicóloga' : x.f === 'paciente' ? 'Pessoa atendida' : 'Outra pessoa'}: ${x.txt}`;
+        }).join('\n');
+        const resp = geminiJson(await geminiCall(model, [{ text: AI_PROMPT_SINTESE + '\n\nTRANSCRIÇÃO:\n' + linhas }], aiAbort.signal));
+        aiProg(total, total, 'Conferindo e montando o resultado…', '');
+        // segmentos para a transcrição fiel
+        transcriptSegments = limpas.map((x, i) => {
+          const ini = (x.t == null ? 0 : x.t) + x.off;
+          const prox = limpas[i + 1] ? ((limpas[i + 1].t == null ? 0 : limpas[i + 1].t) + limpas[i + 1].off) : ini + 4;
+          return { speaker: x.f === 'psicologa' ? 'Dra. Beatriz' : 'Paciente', startSec: ini, endSec: Math.max(ini + 1, prox), text: x.f === 'outro' ? '(outra pessoa) ' + x.txt : x.txt, incerto: false, ia: true };
+        });
+        const a = analyzeSession();
+        let out = 'SÍNTESE CLÍNICA DO ENCONTRO (gerada por IA — revisar antes de usar)\n\n';
+        const riscoIA = Array.isArray(resp.risco) ? resp.risco.filter(Boolean) : [];
+        if (riscoIA.length || a.risco.length) {
+          out += '⚠️ ATENÇÃO: possível menção a risco. Revisar e avaliar:\n' + riscoIA.map(r => `• ${r}\n`).join('');
+          if (!riscoIA.length) out += a.risco.slice(0, 10).map(f => `• Trecho: "${f.texto}"\n`).join('');
+          out += '\n';
+        }
+        out += String(resp.sintese || '').trim() + '\n';
+        const inc = Array.isArray(resp.incertezas) ? resp.incertezas.filter(Boolean) : [];
+        if (inc.length) out += '\nINCERTEZAS DA IA (conferir na transcrição)\n' + inc.map(x => `• ${x}\n`).join('');
+        generatedSynthesisText = out.trim();
+        document.getElementById('smartNotesStructuredBody').textContent = generatedSynthesisText;
+        aiParts = []; aiSec = 0;
+        aiProgHide();
+        openSmartNotesModal('smartnotes');
+        showToast('Pronto. Revise a transcrição e a síntese antes de usar. O áudio foi apagado do aparelho.');
+      } catch (e) {
+        aiProgHide();
+        if (e.name === 'AbortError') showToast('Processamento cancelado. A gravação continua guardada para tentar de novo.');
+        else alert('Não consegui gerar com a IA.\n\n' + e.message + '\n\nA gravação continua guardada neste aparelho: toque em "Concluir & Gerar SmartNotes com IA" para tentar de novo. Se não der, use "Gerar síntese das anotações" (motor local).');
+      } finally { aiBusy = false; aiRenderUi(); }
+    }
+
+    function pauseMs() {
+      const v = parseFloat((document.getElementById('pauseSelect') || {}).value);
+      return (v > 0 ? v : 3.2) * 1000;
+    }
+    function savePause() {
+      try { localStorage.setItem('consultorio_pausa', document.getElementById('pauseSelect').value); } catch (e) {}
+    }
+    let splitOpen = -1;
+    function toggleSplit(i) { splitOpen = (splitOpen === i) ? -1 : i; renderTranscriptModalBody(); }
+    function splitSegmentAt(i, k) {
+      const sg = transcriptSegments[i];
+      if (!sg) return;
+      const palavras = sg.text.split(/\s+/);
+      if (k < 1 || k >= palavras.length) return;
+      const meio = Math.round(sg.startSec + (sg.endSec - sg.startSec) * (k / palavras.length));
+      const outro = sg.speaker === 'Dra. Beatriz' ? 'Paciente' : 'Dra. Beatriz';
+      const a = { ...sg, text: palavras.slice(0, k).join(' '), endSec: meio, incerto: false, corrigido: true };
+      const b = { speaker: outro, startSec: meio, endSec: sg.endSec, text: palavras.slice(k).join(' '), incerto: false, corrigido: true };
+      transcriptSegments.splice(i, 1, a, b);
+      splitOpen = -1;
+      buildClinicalSynthesisFromSegments();
+      renderTranscriptModalBody();
+      showToast('Trecho dividido. O segundo pedaço ficou com ' + outro + '.');
+    }
+    function flipSegmentSpeaker(i) {
+      const sg = transcriptSegments[i];
+      if (!sg) return;
+      sg.speaker = sg.speaker === 'Dra. Beatriz' ? 'Paciente' : 'Dra. Beatriz';
+      sg.incerto = false;
+      sg.corrigido = true;
+      buildClinicalSynthesisFromSegments();
+      renderTranscriptModalBody();
     }
 
     function updateSpeakerBadge() {
@@ -2921,7 +3324,7 @@
 
     function analyzeSession() {
       const frases = [];
-      transcriptSegments.forEach(s => frases.push(...snFrases(s.text, s.speaker === 'Dra. Beatriz' ? 'psi' : 'pac')));
+      transcriptSegments.forEach(s => frases.push(...snFrases(s.text, (s.incerto && !s.corrigido) ? 'inc' : (s.speaker === 'Dra. Beatriz' ? 'psi' : 'pac'))));
       frases.push(...snFrases(snNotasProprias(), 'nota'));
 
       const relato = frases.filter(f => f.quem !== 'psi');
@@ -2949,20 +3352,29 @@
         negados: [...new Set(negados)],
         melhora: relato.filter(f => SN_MELHORA.test(f.n) && !piora.includes(f)),
         combinados: frases.filter(f => SN_COMBINADO.test(f.n)),
-        risco: frases.filter(f => SN_RISCO.test(f.n))
+        risco: frases.filter(f => SN_RISCO.test(f.n)).map(f => ({ ...f, texto: snJanelaRisco(f) }))
       };
     }
 
+    // Em fala sem pontuação, cita só o trecho ao redor da expressão de risco
+    function snJanelaRisco(f) {
+      const palavras = f.texto.split(/\s+/);
+      if (palavras.length <= 22) return f.texto;
+      const m = f.n.match(SN_RISCO);
+      const antes = f.n.slice(0, m.index).split(/\s+/).length - 1;
+      const ini = Math.max(0, antes - 12), fim = Math.min(palavras.length, antes + 12);
+      return (ini > 0 ? '… ' : '') + palavras.slice(ini, fim).join(' ') + (fim < palavras.length ? ' …' : '');
+    }
     const SN_VAZIO = '• (não identificado automaticamente; preencher se houver)\n';
     function snCitar(f) {
-      const origem = f.quem === 'psi' ? 'Dra.' : f.quem === 'pac' ? 'Paciente' : 'Anotação';
+      const origem = f.quem === 'psi' ? 'Dra.' : f.quem === 'pac' ? 'Paciente' : f.quem === 'inc' ? 'Trecho (falante a confirmar)' : 'Anotação';
       return `${origem}: "${f.texto}"`;
     }
     function snLista(falas, max) {
       return falas.length ? falas.slice(0, max).map(f => `• ${snCitar(f)}\n`).join('') : SN_VAZIO;
     }
     function snAlerta(a) {
-      return a.risco.length ? `⚠️ ATENÇÃO: possível menção a risco. Revisar e avaliar:\n${snLista(a.risco, 20)}\n` : '';
+      return a.risco.length ? `⚠️ ATENÇÃO: possível menção a risco. Revisar e avaliar (confira quem falou na transcrição):\n${a.risco.slice(0, 20).map(f => `• ${f.quem === 'nota' ? 'Anotação' : f.quem === 'pac' ? 'Paciente' : f.quem === 'psi' ? 'Dra.' : 'Trecho (falante a confirmar)'}: "${f.texto}"\n`).join('')}\n` : '';
     }
 
     function buildClinicalSynthesisFromSegments() {
@@ -3035,8 +3447,11 @@
             <div class="transcript-segment">
               <div style="font-size:0.76rem; font-weight:700; color:${s.speaker === 'Dra. Beatriz' ? 'var(--bordo)' : 'var(--sage)'};">
                 ${label} <span style="font-weight:400; color:var(--text-muted);">(${formatMs(s.startSec)} - ${formatMs(s.endSec)})</span>
+                ${s.incerto ? '<span class="badge badge-gold" title="O site não teve certeza de quem falou">❓ confira</span>' : ''}
+                <button type="button" class="btn btn-sm btn-outline" style="margin-left:6px; padding:4px 10px; min-height:32px;" onclick="flipSegmentSpeaker(${transcriptSegments.indexOf(s)})">🔄 trocar falante</button>
+                <button type="button" class="btn btn-sm btn-outline" style="margin-left:4px; padding:4px 10px; min-height:32px;" onclick="toggleSplit(${transcriptSegments.indexOf(s)})">✂️ dividir</button>
               </div>
-              <div style="margin-top:3px; color:var(--text-main);">${snEsc(s.text)}</div>
+              ${splitOpen === transcriptSegments.indexOf(s) ? `<div style="margin-top:6px; font-size:0.78rem; color:var(--text-muted);">Toque na <b>primeira palavra da outra pessoa</b>:</div><div style="margin-top:4px; line-height:2.2;">${s.text.split(/\s+/).map((w, k) => k === 0 ? `<span style="padding:6px 4px;">${snEsc(w)}</span>` : `<button type="button" class="btn btn-sm btn-outline" style="padding:6px 8px; min-height:36px; margin:0 2px 4px 0;" onclick="splitSegmentAt(${transcriptSegments.indexOf(s)}, ${k})">${snEsc(w)}</button>`).join(' ')}</div>` : `<div style="margin-top:3px; color:var(--text-main);">${snEsc(s.text)}</div>`}
             </div>
           `;
         }).join('');
@@ -5340,6 +5755,8 @@ Qualquer dúvida, estou à disposição. — Dra. Beatriz Parente`;
 
       refreshUI();
       setupVoiceSupport();
+      renderGeminiCard();
+      try { const pz = localStorage.getItem('consultorio_pausa'); const sel = document.getElementById('pauseSelect'); if (pz && sel) sel.value = pz; } catch (e) {}
       preloadGis();
       try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
       loadDocumentTemplate();
@@ -5364,5 +5781,13 @@ Qualquer dúvida, estou à disposição. — Dra. Beatriz Parente`;
       });
     });
   </script>
+  <div id="aiProgress" style="display:none; position:fixed; inset:0; z-index:9999; background:rgba(30,20,25,0.6); align-items:center; justify-content:center; padding:16px;">
+    <div style="background:var(--surface, #fff); border-radius:16px; padding:22px 24px; max-width:460px; width:100%; box-shadow:0 12px 40px rgba(0,0,0,0.3);">
+      <h3 id="aiProgTitle" style="font-size:1.1rem; color:var(--bordo); margin-bottom:6px;">Processando…</h3>
+      <p id="aiProgDetail" style="font-size:0.86rem; color:var(--text-muted); min-height:1.2em; margin-bottom:12px;"></p>
+      <div style="height:8px; background:rgba(0,0,0,0.08); border-radius:6px; overflow:hidden;"><div id="aiProgBar" style="height:100%; width:0; background:var(--sage, #5f8d6e); transition:width .4s;"></div></div>
+      <button type="button" class="btn btn-outline" style="margin-top:14px;" onclick="aiCancel()">Cancelar</button>
+    </div>
+  </div>
 </body>
 </html>
