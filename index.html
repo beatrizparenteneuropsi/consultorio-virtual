@@ -351,6 +351,11 @@
       .crp-pill, .avatar-wrapper { min-height: 44px; }
       .list-item { gap: 10px; }
     }
+      #aiTray .ai-card { background:#fff; border:1px solid rgba(0,0,0,0.12); border-left:4px solid var(--sage, #5f8d6e); border-radius:12px; padding:10px 12px; box-shadow:0 6px 20px rgba(0,0,0,0.18); font-size:0.84rem; }
+    #aiTray .ai-sub { color:var(--text-muted); margin-top:2px; line-height:1.4; }
+    #aiTray .ai-act { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+    #aiTray .ai-bar { height:6px; background:rgba(0,0,0,0.08); border-radius:4px; overflow:hidden; margin-top:6px; }
+    #aiTray .ai-bar > div { height:100%; background:var(--sage, #5f8d6e); transition:width .4s; }
   </style>
 </head>
 <body>
@@ -674,12 +679,27 @@
               <input type="date" id="sessionDateInput" />
             </div>
             <div class="form-group" style="margin-bottom:0;">
-              <label>Abordagem / Detalhe da Síntese</label>
-              <select id="synthesisDepth">
-                <option value="curto">TCC • Curto (Objetiva)</option>
-                <option value="medio" selected>TCC • Médio (Equilíbrio clínico)</option>
-                <option value="longo">TCC • Longo (Detalhada)</option>
+              <label>Atendimento</label>
+              <select id="modalidadeSel" onchange="try{localStorage.setItem('consultorio_modalidade',this.value)}catch(e){}; aiOnlineHint()">
+                <option value="Presencial">Presencial</option>
+                <option value="Online">Online (videochamada)</option>
               </select>
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label>Abordagem clínica</label>
+              <select id="abordagemSel" onchange="try{localStorage.setItem('consultorio_abordagem',this.value)}catch(e){}">
+                <option value="TCC">TCC (Terapia Cognitivo-Comportamental)</option>
+                <option value="ACT">ACT (Terapia de Aceitação e Compromisso)</option>
+                <option value="DBT">DBT (Terapia Dialética Comportamental)</option>
+                <option value="Esquemas">Terapia do Esquema</option>
+                <option value="Psicanalise">Psicanálise / Psicodinâmica</option>
+                <option value="Humanista">Humanista / Centrada na Pessoa</option>
+                <option value="Gestalt">Gestalt-terapia</option>
+                <option value="Sistemica">Sistêmica / Familiar</option>
+                <option value="Neuropsi">Neuropsicologia (reabilitação / avaliação)</option>
+                <option value="Integrativa">Integrativa / Eclética</option>
+              </select>
+              <input type="hidden" id="synthesisDepth" value="medio" />
             </div>
           </div>
 
@@ -697,7 +717,19 @@
                   <span id="recStatusLabel" style="font-size:0.8rem; font-weight:600; color:var(--text-muted);">• Em espera</span>
                 </div>
               </div>
-              <div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px;">
+            </div>
+
+            <div style="display:flex; flex-wrap:wrap; gap:8px;">
+              <button type="button" id="aiRecBtn" class="btn btn-primary" style="min-height:56px; font-size:1.05rem; flex:1 1 300px;" onclick="mainRecordClick()">🎙️ Gravar Sessão</button>
+              <button type="button" id="aiPauseBtn" class="btn" style="display:none; min-height:56px; font-size:1.05rem;" onclick="aiTogglePause()">⏸️ Pausar</button>
+              <button type="button" id="finishAudioBtn" class="btn btn-gold" onclick="finishAndProcessSession()" style="display:none; min-height:56px;">💾 Concluir & Processar SmartNotes</button>
+            </div>
+            <div id="aiOnlineHint" style="display:none; margin-top:8px; font-size:0.82rem; color:var(--text-muted); background:#F4F1E8; border-radius:10px; padding:8px 12px;"></div>
+            <div id="aiRecStatus" style="margin-top:8px; font-size:0.86rem; font-weight:600; color:var(--bordo);"></div>
+            <details id="advRec" style="margin-top:12px;">
+              <summary style="cursor:pointer; font-size:0.82rem; font-weight:700; color:var(--text-muted); min-height:36px; display:flex; align-items:center;">⚙️ Opções avançadas (gravar sem IA, falante manual, síntese pelo texto)</summary>
+              <div style="margin-top:10px; display:flex; flex-direction:column; gap:10px;">
+              <div style="display:flex; flex-direction:column; align-items:flex-start; gap:6px;">
                 <span id="speakerStatusPill" class="speaker-pill speaker-psi" onclick="switchSpeaker()" style="cursor:pointer;" title="Toque para alternar">🎙️ Falante ativo: Dra. Beatriz</span>
                 <label style="display:inline-flex; align-items:center; gap:6px; font-size:0.74rem; font-weight:600; cursor:pointer; margin:0;">
                   <input type="checkbox" id="autoTurnToggle" checked style="width:auto;" />
@@ -712,19 +744,16 @@
                   </select>
                 </label>
               </div>
-            </div>
-
-            <div style="display:flex; flex-wrap:wrap; gap:8px;">
-              <button type="button" id="toggleVoiceBtn" class="btn btn-primary" onclick="toggleVoiceRecording()">🎙️ Gravar Sessão</button>
-              <button type="button" id="switchSpeakerBtn" class="btn btn-sage" style="min-height:52px; font-size:1rem; flex:1 1 220px;" onclick="switchSpeaker()">🔄 Alternar Falante (Tab)</button>
-              <button type="button" id="finishAudioBtn" class="btn btn-gold" onclick="finishAndProcessSession()" style="display:none;">💾 Concluir & Processar SmartNotes</button>
-              <button type="button" id="synthFromNotesBtn" class="btn btn-outline" onclick="synthesizeFromNotes()">✍️ Gerar síntese das anotações</button>
-              <button type="button" id="aiRecBtn" class="btn btn-primary" style="min-height:52px; font-size:1rem; flex:1 1 260px;" onclick="toggleAiRecording()">🎙️ Gravar Sessão (mãos livres · IA)</button>
-              <button type="button" id="aiFinishBtn" class="btn btn-gold" style="display:none; min-height:52px;" onclick="finishAiSession()">✨ Concluir & Gerar SmartNotes com IA</button>
-            </div>
-            <div id="aiRecStatus" style="margin-top:8px; font-size:0.86rem; font-weight:600; color:var(--bordo);"></div>
+                <div style="display:flex; flex-wrap:wrap; gap:8px;">
+                  <button type="button" id="toggleVoiceBtn" class="btn btn-outline" onclick="localModeOn(); toggleVoiceRecording()">🎙️ Gravar sem IA (reconhecimento do navegador)</button>
+                  <button type="button" id="switchSpeakerBtn" class="btn btn-sage" onclick="switchSpeaker()">🔄 Alternar Falante (Tab)</button>
+                  <button type="button" id="synthFromNotesBtn" class="btn btn-outline" onclick="synthesizeFromNotes()">✍️ Gerar síntese das anotações (local)</button>
+                  <button type="button" id="synthAiTextBtn" class="btn btn-outline" onclick="geminiSynthFromText()">✨ Síntese com IA (do texto)</button>
+                </div>
+              </div>
+            </details>
             <div id="voiceDictationTip" style="margin-top:10px; font-size:0.8rem; color:var(--text-muted);">
-              ✍️ Prefere ditar ou escrever? No iPad, toque no <strong>microfone do teclado</strong> (ou escreva com a Apple Pencil) nas Anotações e use <strong>Gerar síntese das anotações</strong>.
+              ✍️ Prefere ditar ou escrever? No iPad, toque no <strong>microfone do teclado</strong> (ou escreva com a Apple Pencil) nas Anotações e use <strong>Gerar síntese das anotações</strong> (em "Opções avançadas").
             </div>
             <div id="liveInterimBox" style="margin-top:10px; padding:8px 12px; background:rgba(255,255,255,0.85); border-radius:8px; font-size:0.82rem; color:var(--text-muted); display:none;">
               Captando voz...
@@ -751,7 +780,7 @@
             <div>
               <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; gap:8px;">
                 <label style="margin:0;">📝 Anotações da Sessão (Privadas)</label>
-                <button type="button" class="btn btn-sm btn-primary" onclick="generateEvolutionFromNotes()">Gerar Evolução →</button>
+                <button type="button" id="evolIaBtn" class="btn btn-sm btn-primary" onclick="generateEvolutionFromNotes()">Gerar Evolução →</button>
               </div>
               <textarea id="sessionNotesArea" class="lined-paper" style="min-height:290px;" placeholder="Anotações livres ou síntese clínica inserida do SmartNotes..." onkeydown="if(event.key==='Tab'){event.preventDefault();switchSpeaker();}"></textarea>
             </div>
@@ -1247,9 +1276,13 @@
             <button type="button" class="btn btn-primary" onclick="geminiSaveKey()">💾 Salvar chave</button>
             <button type="button" class="btn btn-outline" onclick="geminiTestConnection()">🧪 Testar conexão</button>
             <button type="button" class="btn btn-outline" onclick="geminiRemoveKey()">🗑️ Remover</button>
+            <button type="button" class="btn btn-outline" onclick="geminiCopiaLink()">🔗 Link para outro aparelho</button>
           </div>
           <label style="font-size:0.8rem; font-weight:600;">Modelo
             <select id="geminiModelSel" onchange="geminiModelChanged()" style="width:auto; margin-left:6px;"><option value="gemini-2.5-flash">gemini-2.5-flash</option></select>
+          </label>
+          <label style="display:block; font-size:0.8rem; font-weight:600; margin-top:10px;">Termos e nomes que costumam aparecer nas sessões (a IA usará esta grafia; um por linha ou separados por vírgula)
+            <textarea id="aiGlossario" rows="2" onchange="aiSalvaGlossario()" placeholder="Ex.: Sintropia, nomes de abordagens, medicamentos..." style="margin-top:4px;"></textarea>
           </label>
           <div id="geminiStatus" style="font-size:0.84rem; margin-top:8px; line-height:1.5;"></div>
           <p style="font-size:0.76rem; color:var(--text-muted); margin-top:8px; line-height:1.5;">A chave fica só neste aparelho (criptografada se a senha do consultório estiver ativa) e <strong>não entra nos backups nem no Drive</strong>: em cada aparelho, cole a chave uma vez.</p>
@@ -2818,8 +2851,8 @@
       if (status === 400 && /API key/i.test(msg)) return 'A chave foi recusada pelo Google. Confira se copiou inteira.';
       if (status === 401 || status === 403) return 'O Google recusou o acesso (' + status + '). Confira a chave e se a API Gemini está ativa no projeto. ' + msg;
       if (status === 404) return 'Modelo não encontrado para esta chave. ' + msg;
-      if (status === 429) return 'Limite de uso do Google atingido. Aguarde alguns minutos e tente de novo.';
-      if (status >= 500) return 'O serviço do Google está instável agora. Tente de novo em instantes.';
+      if (status === 429) return 'Limite de uso do Google atingido (HTTP 429). Aguarde alguns minutos e tente de novo. ' + msg;
+      if (status >= 500) return 'O Google está instável ou ocupado (HTTP ' + status + '). ' + msg;
       return 'Erro ' + status + ': ' + msg;
     }
     let geminiAuthMode = 'header';
@@ -2853,6 +2886,41 @@
       if (!cand || !cand.content || !cand.content.parts) throw new Error('O Google não devolveu texto' + (j && j.promptFeedback && j.promptFeedback.blockReason ? ' (bloqueado: ' + j.promptFeedback.blockReason + ')' : '.'));
       return cand.content.parts.map(p => p.text || '').join('');
     }
+    const GEM_MODELS_STORE = 'consultorio_gemini_models';
+    const aiEspera = (ms, signal) => new Promise((res, rej) => {
+      const t = setTimeout(res, ms);
+      if (signal) signal.addEventListener('abort', () => { clearTimeout(t); rej(new DOMException('Abortado', 'AbortError')); });
+    });
+    // Repete quando o Google está ocupado (429/5xx)
+    async function geminiCallRetry(model, parts, signal, onInfo) {
+      const esperas = [2500, 6000];
+      for (let i = 0; ; i++) {
+        try { return await geminiCall(model, parts, signal); }
+        catch (e) {
+          const temporario = e.status === 429 || e.status >= 500;
+          if (!temporario || i >= esperas.length) throw e;
+          if (onInfo) onInfo('O Google está ocupado. Tentando de novo (' + (i + 2) + '/' + (esperas.length + 1) + ')…');
+          await aiEspera(esperas[i], signal);
+        }
+      }
+    }
+    // Tenta o modelo escolhido e, se ele falhar por erro do Google, os outros modelos conhecidos
+    async function geminiCallAny(parts, signal, onInfo) {
+      const lista = [geminiModel()];
+      try { JSON.parse(localStorage.getItem(GEM_MODELS_STORE) || '[]').forEach(m => { if (!lista.includes(m)) lista.push(m); }); } catch (e) {}
+      ['gemini-flash-latest', 'gemini-2.5-flash'].forEach(m => { if (!lista.includes(m)) lista.push(m); });
+      let ultimo = null;
+      for (const m of lista.slice(0, 4)) {
+        try { return await geminiCallRetry(m, parts, signal, onInfo); }
+        catch (e) {
+          ultimo = e;
+          if (e.name === 'AbortError' || e.status === 401 || e.status === 403) throw e;
+          if (e.status === 400 && !/model/i.test(e.raw || '')) throw e;
+          if (onInfo) onInfo('Trocando de modelo da IA…');
+        }
+      }
+      throw ultimo;
+    }
     function geminiJson(txt) {
       let t = String(txt || '').trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
       try { return JSON.parse(t); } catch (e) {}
@@ -2878,6 +2946,7 @@
       cand.sort((a, b) => (/preview|exp/.test(a) - /preview|exp/.test(b)) || ver(b) - ver(a));
       if (!cand.length) cand = todos.filter(n => /^gemini/.test(n) && !/image|tts|live|embedding|robotics|computer/.test(n)).slice(0, 8);
       if (!cand.length) cand = ['gemini-flash-latest', 'gemini-2.5-flash', 'gemini-2.0-flash'];
+      try { localStorage.setItem(GEM_MODELS_STORE, JSON.stringify(cand.slice(0, 5))); } catch (e) {}
       const escolhido = sel.value && cand.includes(sel.value) ? [sel.value, ...cand.filter(n => n !== sel.value)] : cand;
       sel.innerHTML = cand.map(n => `<option value="${snEsc(n)}">${snEsc(n)}</option>`).join('');
       let ultimo = null;
@@ -2893,6 +2962,27 @@
         }
       }
       geminiStatus('❌ ' + (ultimo ? ultimo.message : 'Falha no teste.') + (ultimo && ultimo.raw ? ' [Google: ' + ultimo.raw + ']' : '') + avisoLista + (todos.length ? ' Modelos que a chave enxerga: ' + todos.slice(0, 12).join(', ') + '.' : ''), true);
+    }
+    // Configuração em um toque: abrir o endereço do site com #gk=CHAVE guarda a chave neste aparelho
+    async function geminiAplicaLink() {
+      try {
+        const m = location.hash.match(/[#&]gk=([^&]+)/);
+        if (!m) return;
+        const k = decodeURIComponent(m[1]);
+        history.replaceState(null, '', location.pathname + location.search);
+        if (!/^[A-Za-z0-9._\-]{20,}$/.test(k)) return;
+        localStorage.setItem(GEM_KEY_STORE, vaultKey ? await seal(k, vaultKey, vaultSalt) : k);
+        showToast('Chave da IA configurada neste aparelho.');
+        renderGeminiCard();
+      } catch (e) {}
+    }
+    async function geminiCopiaLink() {
+      const k = await geminiGetKey();
+      if (!k) return geminiStatus('Salve a chave neste aparelho primeiro.', true);
+      if (!confirm('Este link contém a chave da IA. Quem tiver o link poderá usá-la. Use só para configurar o aparelho da Bia (por exemplo, enviando para você mesma) e depois apague a mensagem. Copiar o link?')) return;
+      const url = location.origin + location.pathname + '#gk=' + encodeURIComponent(k);
+      try { await navigator.clipboard.writeText(url); geminiStatus('Link copiado. Abra-o uma vez no aparelho da Bia e depois apague a mensagem com o link.'); }
+      catch (e) { prompt('Copie o link:', url); }
     }
     function geminiModelChanged() {
       try { localStorage.setItem(GEM_MODEL_STORE, document.getElementById('geminiModelSel').value); } catch (e) {}
@@ -2918,17 +3008,84 @@
       }
     });
     window.addEventListener('beforeunload', e => {
-      if (aiRecording || aiParts.length) { e.preventDefault(); e.returnValue = 'Há uma gravação ainda não processada.'; return e.returnValue; }
+      if (aiRecording || aiParts.length || aiJobs.length) { e.preventDefault(); e.returnValue = 'Há uma gravação ainda não processada.'; return e.returnValue; }
     });
+    let localMode = false, aiConfirmed = false;
+    function localModeOn() { localMode = true; }
+    async function mainRecordClick() {
+      if (aiRecording) return toggleAiRecording();
+      if (aiBusy) return;
+      if (isRecording) { return toggleVoiceRecording(); } // gravação local em andamento: pausa/retoma
+      if (await geminiGetKey()) { localMode = false; return toggleAiRecording(); }
+      localMode = true;
+      toggleVoiceRecording();
+      const lb = document.getElementById('toggleVoiceBtn'), mb = document.getElementById('aiRecBtn');
+      if (lb && mb) mb.innerHTML = lb.innerHTML;
+    }
+    function aiResetTimerUi() {
+      if (aiRecording) return;
+      const td = document.getElementById('sessionTimerDisplay'); if (td && !isRecording) td.textContent = '00:00:00';
+      const rl = document.getElementById('recStatusLabel');
+      if (rl && !isRecording) { rl.innerHTML = aiJobs.some(j => j.status === 'processando') ? '• Processando em segundo plano' : '• Em espera'; rl.style.color = 'var(--text-muted)'; }
+    }
+    // ---- modo online: capta o áudio da chamada (aba) + microfone ----
+    let aiExtra = null, aiRecCtx = null;
+    function aiCleanupExtra() {
+      try { if (aiExtra) { aiExtra.streams.forEach(st => st.getTracks().forEach(t => t.stop())); aiExtra.ctx.close(); } } catch (e) {}
+      aiExtra = null;
+    }
+    function aiOnlineHint() {
+      const el = document.getElementById('aiOnlineHint'); if (!el) return;
+      const on = (document.getElementById('modalidadeSel') || {}).value === 'Online';
+      el.style.display = on ? 'block' : 'none';
+      const podeAba = !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia) && !/iPad|iPhone|Android/i.test(navigator.userAgent);
+      el.innerHTML = on ? (podeAba
+        ? '🖥️ <strong>Atendimento online:</strong> ao tocar em Gravar, o navegador vai pedir para compartilhar a <strong>aba da chamada</strong>. Escolha a aba do Meet/Zoom e marque <strong>"Compartilhar áudio da guia"</strong>. Assim a voz do paciente e a sua são gravadas juntas. Se preferir, cancele e a gravação usará só o microfone (deixe a chamada no alto-falante).'
+        : '📱 <strong>Atendimento online:</strong> neste aparelho o navegador não consegue captar o áudio da chamada. Coloque a chamada no <strong>alto-falante</strong>, sem fone, para o microfone captar as duas vozes.') : '';
+    }
+    async function aiGetStream() {
+      const online = (document.getElementById('modalidadeSel') || {}).value === 'Online';
+      if (!online) return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+      // online: sem cancelamento de eco, para o microfone também captar o alto-falante caso a aba não seja compartilhada
+      const mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true } });
+      if (!(navigator.mediaDevices.getDisplayMedia && !/iPad|iPhone|Android/i.test(navigator.userAgent))) return mic;
+      try {
+        const disp = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
+        if (!disp.getAudioTracks().length) { disp.getTracks().forEach(t => t.stop()); showToast('A aba foi compartilhada sem áudio. Gravando só pelo microfone — marque "Compartilhar áudio da guia" da próxima vez.'); return mic; }
+        disp.getVideoTracks().forEach(t => t.stop());
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const dest = ctx.createMediaStreamDestination();
+        ctx.createMediaStreamSource(mic).connect(dest);
+        ctx.createMediaStreamSource(new MediaStream(disp.getAudioTracks())).connect(dest);
+        aiExtra = { ctx, streams: [mic, disp] };
+        return dest.stream;
+      } catch (e) {
+        showToast('Compartilhamento da aba cancelado. Gravando só pelo microfone (deixe a chamada no alto-falante).');
+        return mic;
+      }
+    }
+    document.addEventListener('DOMContentLoaded', () => { try { const v = localStorage.getItem('consultorio_modalidade'), e = document.getElementById('modalidadeSel'); if (v && e) e.value = v; } catch (x) {} aiOnlineHint(); });
+    let aiPaused = false;
+    function aiTogglePause() {
+      if (!aiRecording || !aiRec) return;
+      try {
+        if (!aiPaused && aiRec.state === 'recording') { aiRec.pause(); aiPaused = true; clearTimeout(aiSegTimer); }
+        else if (aiPaused && aiRec.state === 'paused') { aiRec.resume(); aiPaused = false; aiSegTimer = setTimeout(() => { try { if (aiRec.state !== 'inactive') aiRec.stop(); } catch (e) {} }, AI_CHUNK_MS); }
+      } catch (e) { showToast('Não consegui pausar neste navegador.'); }
+      aiRenderUi();
+    }
     function aiRenderUi() {
-      const b = document.getElementById('aiRecBtn'), f = document.getElementById('aiFinishBtn'), s = document.getElementById('aiRecStatus');
+      const pb = document.getElementById('aiPauseBtn');
+      if (pb) { pb.style.display = aiRecording ? '' : 'none'; pb.innerHTML = aiPaused ? '▶️ Retomar' : '⏸️ Pausar'; }
+      const b = document.getElementById('aiRecBtn'), s = document.getElementById('aiRecStatus');
       if (!b) return;
-      b.innerHTML = aiRecording ? '⏹️ Parar Gravação' : '🎙️ Gravar Sessão (mãos livres · IA)';
+      if (!localMode || aiRecording || aiBusy) b.innerHTML = aiRecording ? '⏹️ Parar e gerar a síntese' : aiBusy ? '⏳ Gerando a síntese…' : '🎙️ Gravar Sessão';
       b.className = aiRecording ? 'btn btn-gold' : 'btn btn-primary';
-      f.style.display = (!aiRecording && aiParts.length && !aiBusy) ? 'inline-flex' : 'none';
+      b.disabled = aiBusy;
+      if (aiRecording || aiBusy) { const hh = String(Math.floor(aiSec / 3600)).padStart(2, '0'), m2 = String(Math.floor(aiSec % 3600 / 60)).padStart(2, '0'), s2 = String(aiSec % 60).padStart(2, '0'); const td = document.getElementById('sessionTimerDisplay'); if (td) td.textContent = `${hh}:${m2}:${s2}`; const rl = document.getElementById('recStatusLabel'); if (rl) { rl.innerHTML = aiRecording ? (aiPaused ? '• Pausada' : '• Gravando') : '• Processando'; rl.style.color = aiRecording ? '#A03232' : '#9A7228'; } }
       const mm = String(Math.floor(aiSec / 60)).padStart(2, '0'), ss = String(aiSec % 60).padStart(2, '0');
-      s.textContent = aiRecording ? `🔴 Gravando ${mm}:${ss} — mantenha o iPad com a tela ligada e o site aberto.`
-        : aiParts.length ? `Gravação pronta (${mm}:${ss}). Toque em "Concluir & Gerar SmartNotes com IA".` : '';
+      s.textContent = aiRecording && aiPaused ? `⏸️ Pausada em ${mm}:${ss} — toque em Retomar para continuar.` : aiRecording ? `🔴 Gravando ${mm}:${ss} — pode conversar normalmente. Mantenha a tela ligada e o site aberto. Ao terminar, toque em "Parar e gerar a síntese".`
+        : '';
     }
     function aiStartSegment() {
       const chunks = [];
@@ -2944,11 +3101,16 @@
       aiSegTimer = setTimeout(() => { try { if (aiRec.state === 'recording') aiRec.stop(); } catch (e) {} }, AI_CHUNK_MS);
     }
     function aiFinishRecording() {
-      aiRecording = false; aiStopping = false;
+      aiRecording = false; aiStopping = false; aiPaused = false;
       clearInterval(aiTick); clearTimeout(aiSegTimer);
       try { aiStream && aiStream.getTracks().forEach(t => t.stop()); } catch (e) {}
-      aiStream = null; aiReleaseWake(); aiRenderUi();
-      showToast(aiParts.length ? 'Gravação encerrada. Toque em Concluir para gerar o SmartNotes.' : 'Nenhum áudio foi captado.');
+      aiStream = null; aiCleanupExtra(); aiReleaseWake(); aiRenderUi(); aiResetTimerUi();
+      if (aiParts.length) {
+        const partes = aiParts; aiParts = []; aiSec = 0;
+        aiNovoJob('audio', Object.assign({ parts: partes }, aiRecCtx || {})); aiRecCtx = null;
+        aiRenderUi();
+        showToast('Gravação salva. A síntese está sendo gerada em segundo plano — pode seguir com outro paciente.');
+      } else showToast('Nenhum áudio foi captado.');
     }
     async function toggleAiRecording() {
       if (aiRecording) {
@@ -2970,57 +3132,66 @@
         if (!confirm('Este paciente ainda não tem consentimento de gravação registrado.\n\nO paciente concordou com a gravação e a transcrição desta sessão? OK registra o consentimento de hoje; Cancelar não grava.')) return;
         pac.consent.gravacao = true; pac.consent.gravacaoData = todayIso; saveState();
       }
-      try { aiStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+      if (!confirm('GRAVAR COM IA (Google Gemini)\n\nAo parar a gravação, o áudio será enviado ao Google para ser transcrito e resumido. O nome do paciente não é enviado, mas o que for falado, sim.\n\n• O faturamento do projeto no Google deve estar ativado.\n• O paciente precisa saber e concordar com a gravação e com o uso de IA externa.\n\nO áudio é apagado deste aparelho depois que dá certo.\n\nComeçar a gravar?')) return;
+      aiConfirmed = true;
+      try { aiStream = await aiGetStream(); }
       catch (e) { return alert('Não consegui acessar o microfone. Permita o microfone para este site nos Ajustes do navegador.'); }
+      aiRecCtx = { patientId: document.getElementById('recordPatientSelect').value, dateIso: (document.getElementById('sessionDateInput') || {}).value || todayIso, abordagem: (document.getElementById('abordagemSel') || {}).value || 'TCC', modalidade: (document.getElementById('modalidadeSel') || {}).value || 'Presencial' };
       aiParts = []; aiSec = 0; aiStopping = false; aiMime = aiPickMime();
       aiRecording = true;
       await aiAcquireWake();
       aiStartSegment();
-      aiTick = setInterval(() => { aiSec++; aiRenderUi(); }, 1000);
+      aiPaused = false;
+      aiTick = setInterval(() => { if (!aiPaused) aiSec++; aiRenderUi(); }, 1000);
       aiRenderUi();
     }
 
-    // ---------- processamento ----------
-    function aiProg(passo, total, titulo, detalhe) {
-      const box = document.getElementById('aiProgress');
-      box.style.display = 'flex';
-      document.getElementById('aiProgTitle').textContent = titulo;
-      document.getElementById('aiProgDetail').textContent = detalhe || '';
-      document.getElementById('aiProgBar').style.width = Math.round(passo / total * 100) + '%';
-    }
-    function aiProgHide() { document.getElementById('aiProgress').style.display = 'none'; }
-    function aiCancel() { try { aiAbort && aiAbort.abort(); } catch (e) {} }
+    // ---------- processamento em segundo plano (fila) ----------
     function blobToB64(blob) {
       return new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.onerror = () => rej(new Error('Não consegui ler o áudio.')); fr.readAsDataURL(blob); });
     }
-    const AI_PROMPT_TRANSCR = `Você receberá o áudio de uma sessão de psicologia/neuropsicologia em português do Brasil, entre a psicóloga (Dra. Beatriz) e uma pessoa atendida.
-Tarefa: transcreva fielmente, com pontuação, separando as falas por quem falou. Identifique quem é quem pela voz e pelo contexto: a psicóloga conduz, pergunta, acolhe e faz intervenções; a pessoa atendida relata. Se houver uma terceira voz (acompanhante), use "outro".
-Regras: não invente nada; trechos incompreensíveis ficam como [inaudível]; não resuma; não inclua comentários seus.
+    function aiGlossarioTxt() {
+      const g = String(appState.aiGlossario === undefined ? 'Sintropia' : appState.aiGlossario).trim();
+      return g ? `\nTermos, nomes e abordagens que costumam aparecer (use exatamente esta grafia quando forem ditos): ${g.replace(/\n+/g, ', ')}.` : '';
+    }
+    const AI_ABORD = { TCC: 'Terapia Cognitivo-Comportamental (pensamentos automáticos, crenças, emoções, comportamentos, gatilhos)', ACT: 'Terapia de Aceitação e Compromisso (fusão cognitiva, evitação experiencial, valores, ação comprometida)', DBT: 'Terapia Comportamental Dialética (regulação emocional, tolerância ao mal-estar, efetividade interpessoal, validação)', Esquemas: 'Terapia do Esquema (esquemas iniciais desadaptativos, modos, necessidades emocionais)', Psicanalise: 'Psicanálise / Psicodinâmica (conflitos, defesas, transferência, repetições)', Humanista: 'Abordagem Humanista / Centrada na Pessoa (experiência subjetiva, congruência, autoatualização)', Gestalt: 'Gestalt-terapia (contato, awareness, figura e fundo, ciclo de contato)', Sistemica: 'Terapia Sistêmica / Familiar (padrões relacionais, papéis, contexto familiar)', Neuropsi: 'Neuropsicologia (funções cognitivas, queixas de atenção/memória/funções executivas, impacto funcional)', Integrativa: 'abordagem integrativa/eclética' };
+    function aiAbordagemTxt(job) {
+      const k = (job && job.abordagem) || 'TCC';
+      return `\nAbordagem clínica da profissional: ${AI_ABORD[k] || k}. Nos temas, use o título do tema, "Resumo", "Pontos registrados" (tópicos) e "Leitura pela abordagem", interpretando à luz dessa abordagem, sempre em linguagem de hipótese.`;
+    }
+    document.addEventListener('DOMContentLoaded', () => { try { const v = localStorage.getItem('consultorio_abordagem'), e = document.getElementById('abordagemSel'); if (v && e) e.value = v; } catch (x) {} });
+    function aiSalvaGlossario() {
+      appState.aiGlossario = document.getElementById('aiGlossario').value.trim();
+      saveState();
+    }
+    const AI_PROMPT_TRANSCR = `Você receberá o áudio de uma sessão de psicologia/neuropsicologia em português do Brasil, entre a psicóloga (Dra. Beatriz) e um(a) paciente.
+Tarefa: transcreva fielmente, com pontuação, separando as falas por quem falou. Identifique quem é quem pela voz e pelo contexto: a psicóloga conduz, pergunta, acolhe e faz intervenções; o paciente relata. Se houver uma terceira voz (acompanhante), use "outro".
+Regras: transcreva exatamente as palavras ditas; NUNCA troque uma palavra pouco comum (nome próprio, termo técnico, nome de abordagem) por outra parecida e mais conhecida; se não tiver certeza de uma palavra, escreva como ouviu seguida de [?]; trechos incompreensíveis ficam como [inaudível]; não invente nada; não resuma; não inclua comentários seus.
 Responda SOMENTE em JSON: {"falas":[{"falante":"psicologa|paciente|outro","inicio":"mm:ss","texto":"..."}]} em que "inicio" é o instante da fala neste áudio.`;
     const AI_PROMPT_SINTESE = `Você é um assistente de apoio à documentação de uma psicóloga clínica e neuropsicóloga brasileira. A seguir está a transcrição, já separada por falante, de uma sessão. A profissional revisará tudo; você não decide nada.
 Escreva uma síntese clínica aprofundada em português do Brasil, em texto simples (sem markdown), com as seções, nesta ordem:
 CONTEXTO E QUEIXA DA SESSÃO
-CONTEÚDO E TEMAS (com trechos entre aspas e o tempo [mm:ss])
+CONTEÚDO E TEMAS (narrativa em suas próprias palavras, por tema. NÃO copie falas do paciente, NÃO use aspas nem marcações de tempo [mm:ss]; a transcrição já guarda isso)
 FORMULAÇÃO COGNITIVO-EMOCIONAL (pensamentos, emoções, comportamentos, gatilhos, recursos de enfrentamento; use linguagem de hipótese: "sugere", "pode indicar")
 INTERVENÇÕES REALIZADAS PELA PSICÓLOGA
-AVALIAÇÃO DE RISCO (cite literalmente e diga quem falou; se não houve menção a suicídio, autolesão ou violência, escreva que não houve menção na transcrição)
+AVALIAÇÃO DE RISCO (única exceção: se houver risco, cite a frase-chave literal e diga quem falou. Considere ideação, tentativa recente — inclusive ingestão de medicamentos e hospitalização —, autolesão, desesperança e frases como "ser um peso". Se algo disso aparecer, destaque como prioridade e sugira à profissional avaliar o risco e o plano de segurança. Se não houve menção a risco, escreva que não houve menção no material)
 COMBINADOS E PRÓXIMOS PASSOS
 PONTOS PARA RETOMAR NA PRÓXIMA SESSÃO
-Regras: baseie-se apenas no que foi dito; não faça diagnóstico; não invente; se algo estiver ambíguo ou com possível erro de transcrição ou de atribuição de falante, liste em "incertezas".
+Regras: chame sempre a pessoa de "paciente" (nunca "pessoa atendida"); baseie-se apenas no que foi dito; não faça diagnóstico; não invente; se algo estiver ambíguo ou com possível erro de transcrição ou de atribuição de falante, liste em "incertezas".
 Responda SOMENTE em JSON: {"sintese":"texto com as seções","risco":["trecho literal (quem falou, [mm:ss])"],"incertezas":["..."]}`;
     function aiParseTempo(t) {
       const m = String(t || '').match(/(?:(\d+):)?(\d{1,2}):(\d{2})/);
       if (!m) return null;
       return (m[1] ? +m[1] * 3600 : 0) + (+m[2]) * 60 + (+m[3]);
     }
-    async function aiTranscribePart(model, part, signal) {
+    async function aiTranscribePart(part, signal, info) {
       const b64 = await blobToB64(part.blob);
       const base = (part.blob.type || 'audio/webm').split(';')[0];
       const tentativas = base === 'audio/mp4' ? ['audio/mp4', 'audio/m4a', 'audio/aac'] : [base];
       let ultimo = null;
       for (const mt of tentativas) {
         try {
-          const txt = await geminiCall(model, [{ text: AI_PROMPT_TRANSCR }, { inline_data: { mime_type: mt, data: b64 } }], signal);
+          const txt = await geminiCallAny([{ text: AI_PROMPT_TRANSCR + aiGlossarioTxt() }, { inline_data: { mime_type: mt, data: b64 } }], signal, info);
           const j = geminiJson(txt);
           if (!Array.isArray(j.falas)) throw new Error('A IA não devolveu as falas.');
           return j.falas;
@@ -3031,61 +3202,150 @@ Responda SOMENTE em JSON: {"sintese":"texto com as seções","risco":["trecho li
       }
       throw ultimo;
     }
-    async function finishAiSession() {
-      if (aiBusy || aiRecording || !aiParts.length) return;
-      const pac = P(document.getElementById('recordPatientSelect').value);
-      if (!confirm('ENVIAR PARA O GOOGLE GEMINI?\n\nO áudio desta sessão (e a transcrição) será enviado ao Google para ser transcrito e resumido. O nome do paciente NÃO é enviado, mas o que for dito no áudio é enviado.\n\n• O faturamento do projeto no Google deve estar ativado (senão o Google pode usar o conteúdo para treinar modelos).\n• O paciente precisa ter sido informado e concordado com o uso de IA externa.\n\nO áudio é apagado deste aparelho depois que o processamento der certo.\n\nEnviar agora?')) return;
-      aiBusy = true; aiRenderUi();
-      aiAbort = new AbortController();
-      const model = geminiModel();
-      const total = aiParts.length + 3;
+    function aiComposeSynthesis(resp, segs) {
+      const a = analyzeSession(segs || [], '');
+      let out = 'SÍNTESE CLÍNICA DO ENCONTRO\n\n';
+      const riscoIA = Array.isArray(resp.risco) ? resp.risco.filter(Boolean) : [];
+      if (riscoIA.length || a.risco.length) {
+        out += '⚠️ ATENÇÃO: possível menção a risco. Revisar e avaliar:\n' + riscoIA.map(r => `• ${r}\n`).join('');
+        if (a.risco.length) out += '(conferência automática do texto)\n' + a.risco.slice(0, 8).map(f => `• ${f.tipo}: "${f.texto}"\n`).join('');
+        out += '→ Sugestão: avaliar o risco e registrar/rever o plano de segurança na Ficha (aba Segurança).\n\n';
+      }
+      out += String(resp.sintese || '').trim() + '\n';
+      const inc = Array.isArray(resp.incertezas) ? resp.incertezas.filter(Boolean) : [];
+      if (inc.length) out += '\nPONTOS A CONFERIR NA TRANSCRIÇÃO\n' + inc.map(x => `• ${x}\n`).join('');
+      return out.trim();
+    }
+    // Troca o nome do paciente (e partes do nome) por [paciente] no texto enviado
+    function aiMascaraNome(txt, patientId) {
+      const pac = P(patientId);
+      if (!pac || !pac.name) return txt;
+      const partes = pac.name.replace(/\(.*?\)/g, '').split(/\s+/).filter(w => w.length >= 3 && !/^(de|da|do|dos|das)$/i.test(w));
+      let out = txt;
+      partes.forEach(w => { out = out.replace(new RegExp('\\b' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'gi'), '[paciente]'); });
+      return out;
+    }
+
+    let aiJobs = [], aiQueueRunning = false;
+    function aiProntas() { if (!Array.isArray(appState.aiProntas)) appState.aiProntas = []; return appState.aiProntas; }
+    function aiNomePac(id) { const p = P(id); return p && p.name ? p.name.replace(/\s*\(.*?\)\s*/g, ' ').trim() : 'Paciente'; }
+    function aiNovoJob(kind, extra) {
+      const job = Object.assign({
+        id: 'ai' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), kind,
+        patientId: document.getElementById('recordPatientSelect').value, dateIso: (document.getElementById('sessionDateInput') || {}).value || todayIso,
+        status: 'fila', etapa: 'Na fila', pct: 0, msg: '', abordagem: ((document.getElementById('abordagemSel') || {}).value || 'TCC'), modalidade: ((document.getElementById('modalidadeSel') || {}).value || 'Presencial')
+      }, extra);
+      aiJobs.push(job); renderAiTray(); aiRunQueue();
+      return job;
+    }
+    async function aiRunQueue() {
+      if (aiQueueRunning) return;
+      aiQueueRunning = true;
       try {
-        aiProg(1, total, 'Preparando o áudio…', `${aiParts.length} parte(s) de gravação`);
-        const falas = [];
-        let offset = 0;
-        for (let i = 0; i < aiParts.length; i++) {
-          aiProg(2 + i, total, 'Transcrevendo e separando quem falou…', `Parte ${i + 1} de ${aiParts.length}. Isso leva alguns instantes.`);
-          const fs = await aiTranscribePart(model, aiParts[i], aiAbort.signal);
-          fs.forEach(f => falas.push({ f: f.falante, t: aiParseTempo(f.inicio), txt: String(f.texto || '').trim(), off: offset }));
-          offset += aiParts[i].dur;
+        for (;;) {
+          const j = aiJobs.find(x => x.status === 'fila');
+          if (!j) break;
+          await aiProcessJob(j);
         }
-        const limpas = falas.filter(x => x.txt);
-        if (!limpas.length) throw new Error('Não foi possível entender o áudio (silêncio ou volume muito baixo).');
-        aiProg(total - 1, total, 'Lendo a sessão inteira e elaborando a síntese clínica…', 'A IA está analisando o diálogo completo.');
-        const linhas = limpas.map(x => {
-          const s = (x.t == null ? 0 : x.t) + x.off, mm = String(Math.floor(s / 60)).padStart(2, '0'), ss = String(s % 60).padStart(2, '0');
-          return `[${mm}:${ss}] ${x.f === 'psicologa' ? 'Psicóloga' : x.f === 'paciente' ? 'Pessoa atendida' : 'Outra pessoa'}: ${x.txt}`;
-        }).join('\n');
-        const resp = geminiJson(await geminiCall(model, [{ text: AI_PROMPT_SINTESE + '\n\nTRANSCRIÇÃO:\n' + linhas }], aiAbort.signal));
-        aiProg(total, total, 'Conferindo e montando o resultado…', '');
-        // segmentos para a transcrição fiel
-        transcriptSegments = limpas.map((x, i) => {
-          const ini = (x.t == null ? 0 : x.t) + x.off;
-          const prox = limpas[i + 1] ? ((limpas[i + 1].t == null ? 0 : limpas[i + 1].t) + limpas[i + 1].off) : ini + 4;
-          return { speaker: x.f === 'psicologa' ? 'Dra. Beatriz' : 'Paciente', startSec: ini, endSec: Math.max(ini + 1, prox), text: x.f === 'outro' ? '(outra pessoa) ' + x.txt : x.txt, incerto: false, ia: true };
-        });
-        const a = analyzeSession();
-        let out = 'SÍNTESE CLÍNICA DO ENCONTRO (gerada por IA — revisar antes de usar)\n\n';
-        const riscoIA = Array.isArray(resp.risco) ? resp.risco.filter(Boolean) : [];
-        if (riscoIA.length || a.risco.length) {
-          out += '⚠️ ATENÇÃO: possível menção a risco. Revisar e avaliar:\n' + riscoIA.map(r => `• ${r}\n`).join('');
-          if (!riscoIA.length) out += a.risco.slice(0, 10).map(f => `• Trecho: "${f.texto}"\n`).join('');
-          out += '\n';
+      } finally { aiQueueRunning = false; renderAiTray(); }
+    }
+    async function aiProcessJob(job) {
+      job.status = 'processando'; job.msg = ''; job.abort = new AbortController();
+      const sig = job.abort.signal;
+      const info = m => { job.etapa = m; renderAiTray(); };
+      const et = (m, pct) => { job.etapa = m; job.pct = pct; renderAiTray(); };
+      try {
+        let segs, resp;
+        if (job.kind === 'audio') {
+          const n = job.parts.length, falas = [];
+          let offset = 0;
+          for (let i = 0; i < n; i++) {
+            et(`Transcrevendo e separando quem falou (parte ${i + 1} de ${n})…`, Math.round(5 + 70 * i / n));
+            const fs = await aiTranscribePart(job.parts[i], sig, info);
+            fs.forEach(f => falas.push({ f: f.falante, t: aiParseTempo(f.inicio), txt: String(f.texto || '').trim(), off: offset }));
+            offset += job.parts[i].dur;
+          }
+          const limpas = falas.filter(x => x.txt);
+          if (!limpas.length) throw new Error('Não foi possível entender o áudio (silêncio ou volume muito baixo).');
+          et('Lendo a sessão inteira e elaborando a síntese…', 80);
+          const linhas = limpas.map(x => {
+            const s = (x.t == null ? 0 : x.t) + x.off, mm = String(Math.floor(s / 60)).padStart(2, '0'), ss = String(s % 60).padStart(2, '0');
+            return `[${mm}:${ss}] ${x.f === 'psicologa' ? 'Psicóloga' : x.f === 'paciente' ? 'Paciente' : 'Acompanhante'}: ${x.txt}`;
+          }).join('\n');
+          resp = geminiJson(await geminiCallAny([{ text: AI_PROMPT_SINTESE + aiAbordagemTxt(job) + aiGlossarioTxt() + '\n\nTRANSCRIÇÃO:\n' + aiMascaraNome(linhas, job.patientId) }], sig, info));
+          segs = limpas.map((x, i) => {
+            const ini = (x.t == null ? 0 : x.t) + x.off;
+            const prox = limpas[i + 1] ? ((limpas[i + 1].t == null ? 0 : limpas[i + 1].t) + limpas[i + 1].off) : ini + 4;
+            return { speaker: x.f === 'psicologa' ? 'Dra. Beatriz' : 'Paciente', startSec: ini, endSec: Math.max(ini + 1, prox), text: x.f === 'outro' ? '(acompanhante) ' + x.txt : x.txt, incerto: false, ia: true };
+          });
+        } else {
+          et('Lendo a sessão e elaborando a síntese…', 30);
+          resp = geminiJson(await geminiCallAny([{ text: AI_PROMPT_SINTESE + aiAbordagemTxt(job) + aiGlossarioTxt() + '\n\nMATERIAL DA SESSÃO:\n' + aiMascaraNome(job.texto, job.patientId) }], sig, info));
+          segs = job.segments;
         }
-        out += String(resp.sintese || '').trim() + '\n';
-        const inc = Array.isArray(resp.incertezas) ? resp.incertezas.filter(Boolean) : [];
-        if (inc.length) out += '\nINCERTEZAS DA IA (conferir na transcrição)\n' + inc.map(x => `• ${x}\n`).join('');
-        generatedSynthesisText = out.trim();
-        document.getElementById('smartNotesStructuredBody').textContent = generatedSynthesisText;
-        aiParts = []; aiSec = 0;
-        aiProgHide();
-        openSmartNotesModal('smartnotes');
-        showToast('Pronto. Revise a transcrição e a síntese antes de usar. O áudio foi apagado do aparelho.');
+        et('Montando o resultado…', 95);
+        aiProntas().unshift({ id: job.id, patientId: job.patientId, dateIso: job.dateIso, modalidade: job.modalidade, kind: job.kind, segments: segs, synthesis: aiComposeSynthesis(resp, segs), at: Date.now() });
+        saveState();
+        aiJobs = aiJobs.filter(x => x !== job); // o áudio sai da memória
+        showToast('✅ Síntese de ' + aiNomePac(job.patientId) + ' pronta. Toque em "Abrir" no canto da tela.');
       } catch (e) {
-        aiProgHide();
-        if (e.name === 'AbortError') showToast('Processamento cancelado. A gravação continua guardada para tentar de novo.');
-        else alert('Não consegui gerar com a IA.\n\n' + e.message + '\n\nA gravação continua guardada neste aparelho: toque em "Concluir & Gerar SmartNotes com IA" para tentar de novo. Se não der, use "Gerar síntese das anotações" (motor local).');
-      } finally { aiBusy = false; aiRenderUi(); }
+        job.status = 'erro';
+        job.msg = e.name === 'AbortError' ? 'Cancelado. A gravação continua guardada para tentar de novo.' : e.message;
+        if (e.name !== 'AbortError') showToast('⚠️ Não consegui gerar a síntese de ' + aiNomePac(job.patientId) + '. Veja o aviso no canto da tela.');
+      }
+      renderAiTray();
+    }
+    function aiJobCancelar(id) { const j = aiJobs.find(x => x.id === id); if (!j) return; if (j.status === 'processando') { try { j.abort.abort(); } catch (e) {} } else j.status = 'erro', j.msg = 'Cancelado. A gravação continua guardada para tentar de novo.'; renderAiTray(); }
+    function aiJobRetry(id) { const j = aiJobs.find(x => x.id === id); if (!j) return; j.status = 'fila'; j.etapa = 'Na fila'; j.pct = 0; j.msg = ''; renderAiTray(); aiRunQueue(); }
+    function aiJobDescartar(id) {
+      if (!confirm('Descartar? O áudio guardado será apagado e não poderá ser recuperado.')) return;
+      aiJobs = aiJobs.filter(x => x.id !== id); renderAiTray();
+    }
+    function aiProntaDispensar(id) {
+      if (!confirm('Dispensar esta síntese? Se você ainda não a inseriu nas anotações, ela será apagada.')) return;
+      appState.aiProntas = aiProntas().filter(x => x.id !== id); saveState(); renderAiTray();
+    }
+    function aiProntaAbrir(id) {
+      const r = aiProntas().find(x => x.id === id);
+      if (!r) return;
+      const sel = document.getElementById('recordPatientSelect');
+      if (P(r.patientId)) { sel.value = r.patientId; try { renderPatientHistory(); } catch (e) {} }
+      const d = document.getElementById('sessionDateInput'); if (d && r.dateIso) d.value = r.dateIso;
+      const mo = document.getElementById('modalidadeSel'); if (mo && r.modalidade) { mo.value = r.modalidade; aiOnlineHint(); }
+      transcriptSegments = JSON.parse(JSON.stringify(r.segments || []));
+      generatedSynthesisText = r.synthesis;
+      document.getElementById('smartNotesStructuredBody').textContent = r.synthesis;
+      switchTab('prontuario');
+      openSmartNotesModal('smartnotes');
+    }
+    function renderAiTray() {
+      try { aiResetTimerUi(); } catch (e) {}
+      const box = document.getElementById('aiTray');
+      if (!box) return;
+      const prontas = aiProntas();
+      if (!aiJobs.length && !prontas.length) { box.style.display = 'none'; box.innerHTML = ''; return; }
+      const btn = (t, f, id, cls) => `<button type="button" class="btn btn-sm ${cls || 'btn-outline'}" style="padding:4px 10px; min-height:34px;" onclick="${f}('${id}')">${t}</button>`;
+      const cards = [];
+      aiJobs.forEach(j => {
+        const nome = snEsc(aiNomePac(j.patientId));
+        if (j.status === 'erro') cards.push(`<div class="ai-card"><b>⚠️ ${nome}</b><div class="ai-sub">${snEsc(j.msg)}</div><div class="ai-act">${btn('🔁 Tentar de novo', 'aiJobRetry', j.id, 'btn-primary')}${btn('Descartar', 'aiJobDescartar', j.id)}</div></div>`);
+        else cards.push(`<div class="ai-card"><b>⏳ ${nome}</b><div class="ai-sub">${snEsc(j.etapa)}</div><div class="ai-bar"><div style="width:${j.pct || 3}%"></div></div><div class="ai-act">${btn('Cancelar', 'aiJobCancelar', j.id)}</div></div>`);
+      });
+      prontas.forEach(r => cards.push(`<div class="ai-card"><b>✅ ${snEsc(aiNomePac(r.patientId))}</b><div class="ai-sub">Síntese pronta (${snEsc((r.dateIso || '').split('-').reverse().join('/'))})</div><div class="ai-act">${btn('Abrir', 'aiProntaAbrir', r.id, 'btn-primary')}${btn('✕', 'aiProntaDispensar', r.id)}</div></div>`));
+      box.innerHTML = cards.join('');
+      box.style.display = 'flex';
+    }
+    // Síntese com IA a partir de TEXTO (anotações e/ou transcrição já existentes), sem áudio
+    async function geminiSynthFromText() {
+      if (aiRecording) return;
+      const notas = snNotasProprias();
+      const dialogo = transcriptSegments.map(sg => `${sg.speaker === 'Dra. Beatriz' ? 'Psicóloga' : 'Paciente'}: ${sg.text}`).join('\n');
+      if (!notas && !dialogo) return showToast('Escreva ou dite as anotações (ou grave a sessão) antes de gerar a síntese com IA.');
+      if (!(await geminiGetKey())) { alert('Antes, cole a chave do Google Gemini na aba "Backup & LGPD" (cartão Inteligência Clínica).'); return switchTab('backup'); }
+      if (!confirm('ENVIAR PARA O GOOGLE GEMINI?\n\nO texto das anotações/transcrição desta sessão será enviado ao Google para gerar a síntese. O nome do paciente NÃO é enviado, mas o que estiver no texto, sim.\n\n• O faturamento do projeto no Google deve estar ativado.\n• O paciente precisa ter concordado com o uso de IA externa.\n\nEnviar agora?')) return;
+      const texto = (dialogo ? 'TRANSCRIÇÃO (separada por falante, pode ter erros de atribuição):\n' + dialogo + '\n\n' : '') + (notas ? 'ANOTAÇÕES DA PSICÓLOGA (texto livre):\n' + notas : '');
+      aiNovoJob('texto', { texto, segments: JSON.parse(JSON.stringify(transcriptSegments)) });
+      showToast('Gerando a síntese em segundo plano. Você pode continuar usando o site.');
     }
 
     function pauseMs() {
@@ -3304,11 +3564,19 @@ Responda SOMENTE em JSON: {"sintese":"texto com as seções","risco":["trecho li
       ['Sono', /\b(sono|dormi\w*|durmo|dorme|insonia|pesadelos?|acordo|acordando)\b/],
       ['Trabalho e estudos', /\b(trabalh\w+|emprego|desempreg\w+|chefe|faculdade|estud\w+|prova|escola|sobrecarg\w+)\b/],
       ['Família e relacionamentos', /\b(familia\w*|mae|pai|pais|irm[ao]s?|filh[oa]s?|casament\w+|marido|esposa|namorad[oa]|parceir[oa]|amig[oa]s?|termin\w+)\b/],
-      ['Alimentação e corpo', /\b(com(o|er|i|endo)|apetite|peso|corpo|dor de cabeca|cansa\w+)\b/],
+      ['Alimentação e corpo', /\b(comer|comendo|comi|apetite|dor de cabeca|cansaco|cansad[oa]|enjoo|emagre\w+|engord\w+)\b/],
+      ['Medicação e substâncias', /\b(clonazepam|rivotril|diazepam|\w+pam|medicac\w+|remedio\w*|comprimid\w*|cartela|antidepress\w+|calmante\w*|alcool|bebi\w*|bebend\w+|maconha|cocaina|droga\w*|cigarro\w*|overdose)\b/],
+      ['Atendimento de urgência', /\b(hospital|upa|samu|pronto socorro|internad[oa]|internacao|ambulancia)\b/],
       ['Luto e perdas', /\b(luto|faleceu|falecimento|morreu|perdi|saudade)\b/]
     ];
-    const SN_RISCO = /\b(suicid\w*|me matar|tirar (a )?minha( propria)? vida|quer(o|ia) morrer|vontade de morrer|sumir de vez|me machu\w+|me cort\w+|nao aguento mais|sem saida)\b/;
-    const SN_MELHORA = /\b(melhor\w*|consegui|diminui\w*|mais calm[oa]|mais tranquil[oa])\b/;
+    const SN_RISCO_TIPOS = [
+      ['Possível tentativa ou ingestão de medicamento', /\b(?:(?:tomei|engoli|ingeri|tomou|usei)\b[^.]{0,50}\b(?:cartela|caixa|litros?|varios|muitos|todos os|um monte de|tudo)\b[^.]{0,40}\b(?:remedio\w*|comprimid\w*|clonazepam|rivotril|diazepam|\w+pam|medicac\w+|antidepress\w+|calmante\w*)|overdose|tentativa de suicidio|tentei (?:me )?(?:matar|suicid\w*)|tentando me matar|me encontr\w+ (?:no chao|desacordad\w+|inconsciente)|acordei no hospital|fui parar no hospital|lavagem estomacal)\b/],
+      ['Ideação suicida', /\b(?:suicid\w*|me matar|tirar (?:a )?(?:minha )?vida|quer(?:o|ia|er) morrer|vontade de morrer|nao quero mais viver|nao queria mais viver|acabar com (?:tudo|minha vida|a minha vida|isso tudo)|sumir de vez|desaparecer pra sempre|melhor sem mim|ninguem (?:ia )?(?:sentir|sentiria) (?:a )?(?:minha )?falta|me enforcar|me jogar (?:de|da|do|na frente)|pular (?:da|do|de))\b/],
+      ['Autolesão', /\b(?:me machuc\w+|me cort\w+|automutil\w*|autolesao|me queim\w+)\b/],
+      ['Desesperança / sentir-se um peso', /\b(?:sou um peso|peso pra (?:todo mundo|todos|minha|a minha|os outros)|fardo|sem saida|sem esperanca|nada (?:mais )?(?:vale|faz) (?:a pena|sentido)|nao aguento mais|nao vejo (?:saida|sentido)|cansei de (?:tudo|viver))\b/]
+    ];
+    const SN_RISCO = new RegExp(SN_RISCO_TIPOS.map(t => t[1].source).join('|'));
+    const SN_MELHORA = /\b(melhor(?! sem)\w*|consegui|diminui\w*|mais calm[oa]|mais tranquil[oa])\b/;
     const SN_PIORA = /\b(pior\w*|aument\w+|nao consegui|recai\w*|voltou)\b/;
     const SN_NEGA = /\b(nao (senti|sinto|tive|tenho|estou|estava|ando|fiquei|to)( mais| tao| com| me sentindo)*|sem|nenhum[a]?|nunca (tive|senti))( \w+){0,1} $/;
     const SN_INTERV = [
@@ -3316,17 +3584,36 @@ Responda SOMENTE em JSON: {"sintese":"texto com as seções","risco":["trecho li
       ['Questionamento / reestruturação cognitiva', /\b(evidencia\w*|passou pela (sua )?cabeca|pensamentos?|outra forma de (ver|olhar|pensar))\b/],
       ['Respiração / relaxamento', /\b(respira\w+|relaxamento|aterramento|mindfulness|atencao plena)\b/],
       ['Validação emocional', /\b(faz (muito )?sentido|e compreensivel|imagino (como|que|o quanto)|deve ter sido)\b/],
+      ['Acolhimento / fortalecimento de vínculo', /\b(obrigad[ao] por (confiar|contar|compartilhar)|estou aqui|fico feliz que|que bom que voce)\b/],
+      ['Avaliação de risco', /\b(voce (pensa|pensou|tem|teve) (em|vontade)|queria morrer|quer morrer|tem (um )?plano|ja tentou|pensamentos? de (morte|suicidio))\b/],
+      ['Plano de segurança / rede de apoio', /\b(plano de seguranca|cvv|188|samu|192|caps|emergencia|pessoa de confianca|rede de apoio)\b/],
+      ['Registro de pensamentos / tarefa terapêutica', /\b(anote|anotar|registre|registrar|diario|registro de pensamentos)\b/],
       ['Exploração de emoções e situações', /\b(como voce (se )?(sentiu|sente|esta se sentindo)|me conta|o que aconteceu)\b/]
     ];
-    const SN_COMBINADO = /\b(vamos combinar|combinado|proxima (semana|sessao)|durante a semana|ate (a )?(proxima|semana que vem)|tarefa|quero que voce|que tal voce|vou tentar|voce (pode|vai) (tentar|anotar|registrar|praticar))\b/;
+    const SN_COMBINADO = /\b(vamos combinar|plano de seguranca|vou ligar|vou procurar|combinado|proxima (semana|sessao)|durante a semana|ate (a )?(proxima|semana que vem)|tarefa|quero que voce|que tal voce|vou tentar|voce (pode|vai) (tentar|anotar|registrar|praticar))\b/;
 
     function snNorm(t) {
       return t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
     }
 
+    // Fala ditada costuma vir sem pontuação: quebra blocos longos em orações (nos "e", "mas", "aí", "porque"...)
+    function snQuebraLonga(f) {
+      const pal = f.split(/\s+/);
+      if (pal.length <= 16) return [f];
+      const CONJ = /^(e|mas|ai|aí|entao|então|porque|daí|dai|so|só|quando|depois)$/i;
+      const out = []; let cur = [];
+      pal.forEach((w, k) => {
+        if (cur.length >= 8 && (CONJ.test(w) || cur.length >= 24) && k < pal.length - 1) { out.push(cur.join(' ')); cur = []; }
+        cur.push(w);
+      });
+      if (cur.length) out.push(cur.join(' '));
+      return out;
+    }
     function snFrases(texto, quem) {
-      return (texto.match(/[^.!?\n]+[.!?]*/g) || []).map(f => f.trim()).filter(f => f.length > 3)
-        .map(f => ({ quem, texto: f, n: snNorm(f) }));
+      const base = (texto.match(/[^.!?\n]+[.!?]*/g) || []).map(f => f.trim()).filter(f => f.length > 3);
+      const out = [];
+      base.forEach(f => snQuebraLonga(f).forEach(c => { const t = c.trim(); if (t.length > 3) out.push({ quem, texto: t, n: snNorm(t) }); }));
+      return out;
     }
 
     // Anotações digitadas pela profissional (ignora a síntese e a transcrição já inseridas)
@@ -3335,22 +3622,29 @@ Responda SOMENTE em JSON: {"sintese":"texto com as seções","risco":["trecho li
       return area.split(/SÍNTESE CLÍNICA DO ENCONTRO|TRANSCRIÇÃO DA SESSÃO:/)[0].trim();
     }
 
-    function analyzeSession() {
+    function analyzeSession(segs, notas) {
+      if (segs === undefined) segs = transcriptSegments;
+      if (notas === undefined) notas = snNotasProprias();
       const frases = [];
-      transcriptSegments.forEach(s => frases.push(...snFrases(s.text, (s.incerto && !s.corrigido) ? 'inc' : (s.speaker === 'Dra. Beatriz' ? 'psi' : 'pac'))));
-      frases.push(...snFrases(snNotasProprias(), 'nota'));
+      segs.forEach(s => frases.push(...snFrases(s.text, (s.incerto && !s.corrigido) ? 'inc' : (s.speaker === 'Dra. Beatriz' ? 'psi' : 'pac'))));
+      frases.push(...snFrases(notas, 'nota'));
 
       const relato = frases.filter(f => f.quem !== 'psi');
       const temas = [], negados = [];
-      SN_TEMAS.forEach(([titulo, re]) => {
-        const afirmadas = [];
-        relato.forEach(f => {
-          const m = f.n.match(re);
-          if (!m) return;
-          (SN_NEGA.test(f.n.slice(0, m.index)) ? negados : afirmadas).push(f);
+      const SEM_NEGACAO = new Set(['Sono', 'Alimentação e corpo']); // "não consigo dormir" é queixa, não negação
+      const porTema = new Map();
+      relato.forEach(f => {
+        let melhor = null, nMelhor = 0, posMelhor = 0;
+        SN_TEMAS.forEach(([titulo, re]) => {
+          const ms = f.n.match(new RegExp(re.source, 'g'));
+          if (ms && ms.length > nMelhor) { melhor = titulo; nMelhor = ms.length; posMelhor = f.n.search(re); }
         });
-        if (afirmadas.length) temas.push({ titulo, falas: afirmadas });
+        if (!melhor) return;
+        if (!SEM_NEGACAO.has(melhor) && SN_NEGA.test(f.n.slice(0, posMelhor))) { negados.push(f); return; }
+        if (!porTema.has(melhor)) porTema.set(melhor, []);
+        porTema.get(melhor).push(f);
       });
+      porTema.forEach((falas, titulo) => temas.push({ titulo, falas }));
       temas.sort((a, b) => b.falas.length - a.falas.length);
 
       const interv = [];
@@ -3365,7 +3659,8 @@ Responda SOMENTE em JSON: {"sintese":"texto com as seções","risco":["trecho li
         negados: [...new Set(negados)],
         melhora: relato.filter(f => SN_MELHORA.test(f.n) && !piora.includes(f)),
         combinados: frases.filter(f => SN_COMBINADO.test(f.n)),
-        risco: frases.filter(f => SN_RISCO.test(f.n)).map(f => ({ ...f, texto: snJanelaRisco(f) }))
+        risco: frases.filter(f => SN_RISCO.test(f.n)).map(f => { const t = SN_RISCO_TIPOS.find(x => x[1].test(f.n)); return { ...f, texto: snJanelaRisco(f), tipo: t ? t[0] : 'Indicador de risco', ordem: t ? SN_RISCO_TIPOS.indexOf(t) : 9 }; })
+          .sort((a, b) => (a.ordem - b.ordem) || ((a.quem === 'psi') - (b.quem === 'psi')))
       };
     }
 
@@ -3387,7 +3682,14 @@ Responda SOMENTE em JSON: {"sintese":"texto com as seções","risco":["trecho li
       return falas.length ? falas.slice(0, max).map(f => `• ${snCitar(f)}\n`).join('') : SN_VAZIO;
     }
     function snAlerta(a) {
-      return a.risco.length ? `⚠️ ATENÇÃO: possível menção a risco. Revisar e avaliar (confira quem falou na transcrição):\n${a.risco.slice(0, 20).map(f => `• ${f.quem === 'nota' ? 'Anotação' : f.quem === 'pac' ? 'Paciente' : f.quem === 'psi' ? 'Dra.' : 'Trecho (falante a confirmar)'}: "${f.texto}"\n`).join('')}\n` : '';
+      if (!a.risco.length) return '';
+      const nome = f => f.quem === 'nota' ? 'Anotação' : f.quem === 'pac' ? 'Paciente' : f.quem === 'psi' ? 'Dra.' : 'Trecho (falante a confirmar)';
+      const grupos = new Map();
+      a.risco.slice(0, 24).forEach(f => { if (!grupos.has(f.tipo)) grupos.set(f.tipo, []); grupos.get(f.tipo).push(f); });
+      let out = '⚠️ ATENÇÃO: possíveis indicadores de risco. Revisar e avaliar (confira quem falou na transcrição):\n';
+      grupos.forEach((fs, tipo) => { out += `${tipo}:\n` + fs.map(f => `• ${nome(f)}: "${f.texto}"\n`).join(''); });
+      out += '→ Sugestão: avaliar o risco e registrar/rever o plano de segurança na Ficha (aba Segurança).\n\n';
+      return out;
     }
 
     function buildClinicalSynthesisFromSegments() {
@@ -3519,12 +3821,53 @@ Responda SOMENTE em JSON: {"sintese":"texto com as seções","risco":["trecho li
       showToast('Transcrição inserida nas Anotações!');
     }
 
-    function generateEvolutionFromNotes() {
+    const AI_PROMPT_EVOL = `Você é um assistente de apoio à documentação de uma psicóloga clínica e neuropsicóloga brasileira. A seguir estão as anotações e/ou a síntese de uma sessão. Com base SOMENTE nelas, preencha a Ficha de Evolução do prontuário, em português do Brasil, linguagem técnica, objetiva e sóbria, sem diagnóstico, sem inventar, e sem copiar falas do paciente. Chame sempre a pessoa de "paciente" (nunca "pessoa atendida" nem "pessoa paciente"). Se uma seção não tiver informação, escreva que não foi abordado na sessão.
+Responda SOMENTE em JSON: {"demandas":["tópicos curtos das demandas e objetivos em foco"],"evolucao":"parágrafo sobre a evolução clínica desde a última sessão, conforme relatado","situacoes":["tópicos: situações-alvo, pensamentos, emoções e comportamentos"],"procedimentos":"parágrafo sobre procedimentos e intervenções utilizados pela psicóloga","planos":["tópicos: planos de ação e combinados"],"encaminhamentos":"parágrafo sobre encaminhamentos, continuidade ou encerramento","risco":"se houver menção a risco (ideação, autolesão, tentativa, desesperança), descreva em uma frase; senão, string vazia"}`;
+    async function generateEvolutionFromNotes() {
+      if (!transcriptSegments.length && !snNotasProprias()) {
+        return showToast('Grave a sessão ou escreva anotações antes de gerar a evolução.');
+      }
+      if (!(await geminiGetKey())) return generateEvolutionLocal();
+      const area = document.getElementById('sessionEvolutionArea');
+      if (area.value.trim() && !confirm('Substituir a ficha que já está escrita?')) return;
+      const btn = document.getElementById('evolIaBtn');
+      const pid = document.getElementById('recordPatientSelect').value;
+      let fonte = document.getElementById('sessionNotesArea').value.trim();
+      if (!fonte) fonte = transcriptSegments.map(x => (x.speaker === 'Dra. Beatriz' ? 'Dra. Beatriz' : 'Paciente') + ': ' + x.text).join('\n');
+      fonte = aiMascaraNome(fonte, pid).slice(0, 60000);
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ Gerando…'; }
+      try {
+        const resp = geminiJson(await geminiCallAny([{ text: AI_PROMPT_EVOL + aiAbordagemTxt({ abordagem: (document.getElementById('abordagemSel') || {}).value }) + aiGlossarioTxt() + '\n\nANOTAÇÕES DA SESSÃO:\n' + fonte }], undefined, m => { if (btn) btn.textContent = '⏳ ' + m; }));
+        const patient = P(pid);
+        const patName = patient ? patient.name.replace(' (Exemplo)', '') : 'Paciente';
+        const dateBr = (document.getElementById('sessionDateInput').value || todayIso).split('-').reverse().join('/');
+        const crp = appState.crp || 'CRP em registro';
+        const lis = v => (Array.isArray(v) ? v : [v]).filter(Boolean).map(x => '• ' + x + '\n').join('') || 'Não abordado na sessão.\n';
+        const par = v => (String(v || '').trim() || 'Não abordado na sessão.') + '\n';
+        let a = null; try { a = analyzeSession(); } catch (e) {}
+        let ficha = `FICHA DE EVOLUÇÃO CLÍNICA\nPaciente: ${patName}\nProfissional: Dra. Beatriz Parente — ${crp}\nData da Sessão: ${dateBr}\nConsulta realizada: ${(document.getElementById('modalidadeSel') || {}).value || 'Presencial'}\n\n`;
+        if (resp.risco && String(resp.risco).trim()) ficha += `⚠️ ATENÇÃO — RISCO: ${String(resp.risco).trim()}\n\n`;
+        else if (a) ficha += snAlerta(a);
+        ficha += 'Demandas e objetivos em foco na sessão:\n' + lis(resp.demandas);
+        ficha += '\nEvolução clínica desde a última sessão:\n' + par(resp.evolucao);
+        ficha += '\nSituações-alvo, pensamentos, emoções e comportamentos:\n' + lis(resp.situacoes);
+        ficha += '\nProcedimentos e intervenções utilizados:\n' + par(resp.procedimentos);
+        ficha += '\nPlanos de ação e combinados:\n' + lis(resp.planos);
+        ficha += '\nEncaminhamentos, continuidade ou encerramento:\n' + par(resp.encaminhamentos);
+        area.value = ficha.trim();
+        markAutoDraft();
+        showToast('Evolução gerada com a IA. Revise antes de salvar.');
+      } catch (e) {
+        showToast('Não consegui usar a IA agora (' + (e.message || 'erro') + '). Gerei a ficha pelo modo local.');
+        generateEvolutionLocal(true);
+      } finally { if (btn) { btn.disabled = false; btn.textContent = 'Gerar Evolução →'; } }
+    }
+    function generateEvolutionLocal(semConfirmar) {
       if (!transcriptSegments.length && !snNotasProprias()) {
         return showToast('Grave a sessão ou escreva anotações antes de gerar a evolução.');
       }
       const area = document.getElementById('sessionEvolutionArea');
-      if (area.value.trim() && !confirm('Substituir a ficha que já está escrita?')) return;
+      if (!semConfirmar && area.value.trim() && !confirm('Substituir a ficha que já está escrita?')) return;
 
       const patient = appState.patients.find(p => p.id === document.getElementById('recordPatientSelect').value);
       const patName = patient ? patient.name.replace(' (Exemplo)', '') : 'Paciente';
@@ -3532,7 +3875,7 @@ Responda SOMENTE em JSON: {"sintese":"texto com as seções","risco":["trecho li
       const crp = appState.crp || 'CRP em registro';
       const a = analyzeSession();
 
-      let ficha = `FICHA DE EVOLUÇÃO CLÍNICA\nPaciente: ${patName}\nProfissional: Dra. Beatriz Parente — ${crp}\nData da Sessão: ${dateBr}\n\n`;
+      let ficha = `FICHA DE EVOLUÇÃO CLÍNICA\nPaciente: ${patName}\nProfissional: Dra. Beatriz Parente — ${crp}\nData da Sessão: ${dateBr}\nConsulta realizada: ${(document.getElementById('modalidadeSel') || {}).value || 'Presencial'}\n\n`;
       ficha += snAlerta(a);
       ficha += `1. Demandas em foco na sessão:\n`;
       ficha += a.temas.length ? a.temas.slice(0, 4).map(t => `• ${t.titulo}\n`).join('') : SN_VAZIO;
@@ -3558,6 +3901,7 @@ Responda SOMENTE em JSON: {"sintese":"texto com as seções","risco":["trecho li
 Paciente: ${patient ? patient.name.replace(' (Exemplo)', '') : ''}
 Profissional: Dra. Beatriz Parente — ${crp}
 Data da Sessão: ${dateBr}
+Consulta realizada: ${(document.getElementById('modalidadeSel') || {}).value || 'Presencial'}
 
 1. Demandas e objetivos em foco na sessão:
 • 
@@ -5310,6 +5654,7 @@ Qualquer dúvida, estou à disposição. — Dra. Beatriz Parente`;
     function setupVoiceSupport() {
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (SR) return;
+      const adv = document.getElementById('advRec'); if (adv) adv.open = true; // sem reconhecimento de voz: deixa as opções de texto à vista
       ['toggleVoiceBtn', 'switchSpeakerBtn'].forEach(id => { const el = document.getElementById(id); if (el) el.style.display = 'none'; });
       const turno = document.getElementById('autoTurnToggle');
       if (turno && turno.closest('label')) turno.closest('label').style.display = 'none';
@@ -5769,6 +6114,9 @@ Qualquer dúvida, estou à disposição. — Dra. Beatriz Parente`;
       refreshUI();
       setupVoiceSupport();
       renderGeminiCard();
+      geminiAplicaLink();
+      try { const g = document.getElementById('aiGlossario'); if (g) g.value = appState.aiGlossario === undefined ? 'Sintropia' : appState.aiGlossario; } catch (e) {}
+      renderAiTray();
       try { const pz = localStorage.getItem('consultorio_pausa'); const sel = document.getElementById('pauseSelect'); if (pz && sel) sel.value = pz; } catch (e) {}
       preloadGis();
       try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
@@ -5794,13 +6142,6 @@ Qualquer dúvida, estou à disposição. — Dra. Beatriz Parente`;
       });
     });
   </script>
-  <div id="aiProgress" style="display:none; position:fixed; inset:0; z-index:9999; background:rgba(30,20,25,0.6); align-items:center; justify-content:center; padding:16px;">
-    <div style="background:var(--surface, #fff); border-radius:16px; padding:22px 24px; max-width:460px; width:100%; box-shadow:0 12px 40px rgba(0,0,0,0.3);">
-      <h3 id="aiProgTitle" style="font-size:1.1rem; color:var(--bordo); margin-bottom:6px;">Processando…</h3>
-      <p id="aiProgDetail" style="font-size:0.86rem; color:var(--text-muted); min-height:1.2em; margin-bottom:12px;"></p>
-      <div style="height:8px; background:rgba(0,0,0,0.08); border-radius:6px; overflow:hidden;"><div id="aiProgBar" style="height:100%; width:0; background:var(--sage, #5f8d6e); transition:width .4s;"></div></div>
-      <button type="button" class="btn btn-outline" style="margin-top:14px;" onclick="aiCancel()">Cancelar</button>
-    </div>
-  </div>
+  <div id="aiTray" style="display:none; position:fixed; right:12px; bottom:12px; z-index:900; max-width:min(340px, calc(100vw - 24px)); flex-direction:column; gap:8px; max-height:60vh; overflow:auto;"></div>
 </body>
 </html>
