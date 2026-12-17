@@ -1336,7 +1336,8 @@
           <div class="card">
             <h3 style="font-size:1.3rem; color:var(--bordo); margin-bottom:8px;">🔐 Bloqueio de Tela</h3>
             <p style="font-size:0.84rem; color:var(--text-muted); margin-bottom:14px;">Defina uma senha (mínimo 8 caracteres) para proteger e criptografar os dados no aparelho. Se esquecer a senha, os dados não podem ser recuperados; mantenha backups.</p>
-            <button class="btn btn-outline" onclick="configurePin()">Configurar / Remover Senha</button>
+            <button class="btn btn-outline" onclick="configurePin()">Configurar / Trocar Senha</button>
+            <button class="btn btn-outline" onclick="removerSenha()">🔓 Remover senha (não pedir ao abrir)</button>
           </div>
         </div>
       </section>
@@ -2430,18 +2431,28 @@
       }
     }
 
+    // Tira a senha: os dados (e a chave do Gemini) passam a ficar sem criptografia neste aparelho; o site deixa de pedir senha ao abrir.
+    async function removerSenha() {
+      if (!vaultKey) return showToast('Não há senha ativa neste aparelho.');
+      if (!confirm('Remover a senha?\n\nO site vai parar de pedir senha ao abrir. Os dados ficam sem criptografia neste aparelho (quem usar este aparelho desbloqueado poderá vê-los).')) return;
+      await vaultQueue;
+      let gk = '';
+      try { gk = await geminiGetKey(); } catch (e) {}
+      vaultKey = null; vaultSalt = '';
+      delete appState.pin;
+      saveState();
+      await vaultQueue;
+      try { if (gk) localStorage.setItem(GEM_KEY_STORE, gk); } catch (e) {}
+      try { renderGeminiCard(); } catch (e) {}
+      showToast('Senha removida. O site não pedirá mais senha ao abrir.');
+    }
     async function configurePin() {
       const val = prompt(vaultKey
         ? 'Senha ativa. Digite uma nova senha (mínimo 8 caracteres) ou deixe em branco para remover:'
         : 'Crie uma senha (mínimo 8 caracteres).\n\nATENÇÃO: se esquecer a senha, os dados NÃO poderão ser recuperados.');
       if (val === null) return;
       if (val === '') {
-        if (!confirm('Remover a proteção? Os dados voltarão a ficar sem criptografia.')) return;
-        await vaultQueue;
-        vaultKey = null;
-        delete appState.pin;
-        saveState();
-        return showToast('Senha removida.');
+        return removerSenha();
       }
       if (val.length < 8) return alert('Use pelo menos 8 caracteres.');
       if (prompt('Digite a mesma senha novamente:') !== val) return alert('As senhas não conferem. Nada foi alterado.');
@@ -2458,6 +2469,7 @@
       delete appState.pin;
       saveState();
       await vaultQueue;
+      try { await geminiGetKey(); } catch (e) {} // criptografa já a chave do Gemini
       // apaga cópias antigas sem criptografia, só depois de a versão protegida estar gravada
       if (readVault(localStorage.getItem(STORAGE_KEY))) {
         Object.keys(localStorage)
