@@ -177,6 +177,13 @@
     .badge-gold { background: var(--gold-soft); color: #8A621A; border: 1px solid rgba(182,141,64,0.3); }
 
     .sub-tabs { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 14px; }
+    #smartNotesModal.sn-oculto #smartNotesStructuredBody, #smartNotesModal.sn-oculto #transcriptBodyView { filter: blur(9px); user-select: none; pointer-events: none; }
+    .sn-h1 { font-size: 1.25rem; color: var(--bordo); margin: 0 0 8px; }
+    .sn-h2 { font-size: 0.95rem; letter-spacing: .03em; color: var(--bordo); margin: 18px 0 6px; padding-top: 12px; border-top: 1px solid var(--border); }
+    .sn-tema { font-size: 1rem; margin: 14px 0 4px; font-weight: 700; }
+    .sn-p { margin: 4px 0 8px; font-size: 0.92rem; line-height: 1.65; }
+    .sn-lab { color: #5B3A8E; }
+    .sn-ul { margin: 2px 0 8px 22px; font-size: 0.92rem; line-height: 1.6; }
     .sub-tab-btn {
       padding: 6px 13px; border-radius: 999px; border: 1px solid var(--border);
       background: #fff; font-family: inherit; font-size: 0.78rem; font-weight: 600;
@@ -672,7 +679,7 @@
           <div class="grid-3" style="margin-bottom:12px;">
             <div class="form-group" style="margin-bottom:0;">
               <label>Paciente em Atendimento</label>
-              <select id="recordPatientSelect" onchange="renderPatientHistory()"></select>
+              <select id="recordPatientSelect" onchange="onRecordPatientChange()"></select>
             </div>
             <div class="form-group" style="margin-bottom:0;">
               <label>Data da Sessão</label>
@@ -779,10 +786,14 @@
           <div class="dual-workspace">
             <div>
               <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; gap:8px;">
-                <label style="margin:0;">📝 Anotações da Sessão (Privadas)</label>
+                <div class="sub-tabs" style="margin:0;">
+                  <button type="button" class="sub-tab-btn active" id="nTabNotas" onclick="switchNotesTab('notas')">✍️ Anotações</button>
+                  <button type="button" class="sub-tab-btn" id="nTabSint" onclick="switchNotesTab('sintese')">✨ Síntese</button>
+                </div>
                 <button type="button" id="evolIaBtn" class="btn btn-sm btn-primary" onclick="generateEvolutionFromNotes()">Gerar Evolução →</button>
               </div>
-              <textarea id="sessionNotesArea" class="lined-paper" style="min-height:290px;" placeholder="Anotações livres ou síntese clínica inserida do SmartNotes..." onkeydown="if(event.key==='Tab'){event.preventDefault();switchSpeaker();}"></textarea>
+              <textarea id="sessionNotesArea" class="lined-paper" style="min-height:290px;" placeholder="Escreva aqui durante a sessão, digitando ou com a Apple Pencil (no iPad, a escrita à mão vira texto). Depois, a IA lê estas anotações junto com o áudio para montar a síntese." onkeydown="if(event.key==='Tab'){event.preventDefault();switchSpeaker();}"></textarea>
+              <textarea id="sessionSynthArea" class="lined-paper" style="min-height:290px; display:none;" placeholder="A síntese validada aparece aqui (anotações + áudio). Você pode editar. A evolução do prontuário é gerada a partir dela."></textarea>
             </div>
 
             <div>
@@ -1337,17 +1348,20 @@
   <div class="modal-backdrop" id="smartNotesModal">
     <div class="modal-box">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; border-bottom:1px solid var(--border); padding-bottom:10px;">
-        <h3 class="serif" style="font-size:1.55rem; color:var(--bordo);">✨ SmartNotes — Revisão do Encontro</h3>
-        <button class="btn btn-sm btn-outline" onclick="closeSmartNotesModal()">✕ Fechar</button>
+        <h3 class="serif" style="font-size:1.55rem; color:var(--bordo);">✨ SmartNotes</h3>
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-sm btn-outline" id="snOcultarBtn" onclick="snToggleOculto()">🙈 Ocultar conteúdo</button>
+          <button class="btn btn-sm btn-outline" onclick="closeSmartNotesModal()">✕ Fechar</button>
+        </div>
       </div>
 
       <div class="sub-tabs">
-        <button class="sub-tab-btn active" id="tabBtnSmartNotes" onclick="switchSmartNotesTab('smartnotes')">Síntese Clínica</button>
-        <button class="sub-tab-btn" id="tabBtnTranscript" onclick="switchSmartNotesTab('transcript')">Transcrição Fiel</button>
+        <button class="sub-tab-btn active" id="tabBtnSmartNotes" onclick="switchSmartNotesTab('smartnotes')">SmartNotes</button>
+        <button class="sub-tab-btn" id="tabBtnTranscript" onclick="switchSmartNotesTab('transcript')">Transcrição</button>
       </div>
 
       <div id="smartNotesTabView">
-        <div id="smartNotesStructuredBody" style="font-size:0.9rem; line-height:1.68; white-space:pre-wrap; background:#F4F7FA; padding:16px; border-radius:12px; border:1px solid var(--border);"></div>
+        <div id="smartNotesStructuredBody" style="font-size:0.9rem; line-height:1.68; background:#F4F7FA; padding:16px 20px; border-radius:12px; border:1px solid var(--border); max-height:58vh; overflow-y:auto;"></div>
         <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:14px;">
           <button class="btn btn-outline" onclick="switchSmartNotesTab('transcript')">Ver Transcrição Fiel</button>
           <button class="btn btn-primary" onclick="insertSynthesisIntoNotes()">Adicionar às Anotações →</button>
@@ -3170,9 +3184,8 @@ Regras: transcreva exatamente as palavras ditas; NUNCA troque uma palavra pouco 
 Responda SOMENTE em JSON: {"falas":[{"falante":"psicologa|paciente|outro","inicio":"mm:ss","texto":"..."}]} em que "inicio" é o instante da fala neste áudio.`;
     const AI_PROMPT_SINTESE = `Você é um assistente de apoio à documentação de uma psicóloga clínica e neuropsicóloga brasileira. A seguir está a transcrição, já separada por falante, de uma sessão. A profissional revisará tudo; você não decide nada.
 Escreva uma síntese clínica aprofundada em português do Brasil, em texto simples (sem markdown), com as seções, nesta ordem:
-CONTEXTO E QUEIXA DA SESSÃO
-CONTEÚDO E TEMAS (narrativa em suas próprias palavras, por tema. NÃO copie falas do paciente, NÃO use aspas nem marcações de tempo [mm:ss]; a transcrição já guarda isso)
-FORMULAÇÃO COGNITIVO-EMOCIONAL (pensamentos, emoções, comportamentos, gatilhos, recursos de enfrentamento; use linguagem de hipótese: "sugere", "pode indicar")
+SÍNTESE CLÍNICA (um ou dois parágrafos corridos: queixa e contexto da sessão, o que mais pesou, e como terminou)
+TEMAS TRABALHADOS (2 a 5 temas. Para cada tema, nesta forma exata: uma linha com o título do tema; depois "Resumo:" com um parágrafo em suas próprias palavras; depois "Pontos registrados:" seguido de 2 a 4 linhas começando com "• "; depois "Leitura pela abordagem:" com 2 ou 3 frases, em linguagem de hipótese ("sugere", "pode indicar"). NÃO copie falas do paciente, NÃO use aspas nem marcações de tempo [mm:ss]; a transcrição já guarda isso)
 INTERVENÇÕES REALIZADAS PELA PSICÓLOGA
 AVALIAÇÃO DE RISCO (única exceção: se houver risco, cite a frase-chave literal e diga quem falou. Considere ideação, tentativa recente — inclusive ingestão de medicamentos e hospitalização —, autolesão, desesperança e frases como "ser um peso". Se algo disso aparecer, destaque como prioridade e sugira à profissional avaliar o risco e o plano de segurança. Se não houve menção a risco, escreva que não houve menção no material)
 COMBINADOS E PRÓXIMOS PASSOS
@@ -3235,7 +3248,8 @@ Responda SOMENTE em JSON: {"sintese":"texto com as seções","risco":["trecho li
         patientId: document.getElementById('recordPatientSelect').value, dateIso: (document.getElementById('sessionDateInput') || {}).value || todayIso,
         status: 'fila', etapa: 'Na fila', pct: 0, msg: '', abordagem: ((document.getElementById('abordagemSel') || {}).value || 'TCC'), modalidade: ((document.getElementById('modalidadeSel') || {}).value || 'Presencial')
       }, extra);
-      aiJobs.push(job); renderAiTray(); aiRunQueue();
+      aiJobs.push(job); renderAiTray();
+      if (kind === 'evolucao') aiProcessJob(job); else aiRunQueue(); // evolução (só texto) não espera a fila de áudios
       return job;
     }
     async function aiRunQueue() {
@@ -3243,7 +3257,7 @@ Responda SOMENTE em JSON: {"sintese":"texto com as seções","risco":["trecho li
       aiQueueRunning = true;
       try {
         for (;;) {
-          const j = aiJobs.find(x => x.status === 'fila');
+          const j = aiJobs.find(x => x.status === 'fila' && x.kind !== 'evolucao');
           if (!j) break;
           await aiProcessJob(j);
         }
@@ -3256,6 +3270,18 @@ Responda SOMENTE em JSON: {"sintese":"texto com as seções","risco":["trecho li
       const et = (m, pct) => { job.etapa = m; job.pct = pct; renderAiTray(); };
       try {
         let segs, resp;
+        if (job.kind === 'evolucao') {
+          et('Elaborando a evolução do prontuário…', 30);
+          resp = geminiJson(await geminiCallAny([{ text: AI_PROMPT_EVOL + aiAbordagemTxt(job) + aiGlossarioTxt() + '\n\nANOTAÇÕES DA SESSÃO:\n' + job.fonte }], sig, info));
+          const ficha = aiComposeEvolucao(resp, job);
+          aiEntregaEvolucao(job, ficha);
+          aiProntas().unshift({ id: job.id, patientId: job.patientId, dateIso: job.dateIso, kind: 'evolucao', at: Date.now() });
+          saveState();
+          aiJobs = aiJobs.filter(x => x !== job);
+          showToast('✅ Evolução de ' + aiNomePac(job.patientId) + ' pronta. Toque em "Abrir" no canto da tela.');
+          renderAiTray();
+          return;
+        }
         if (job.kind === 'audio') {
           const n = job.parts.length, falas = [];
           let offset = 0;
@@ -3272,7 +3298,7 @@ Responda SOMENTE em JSON: {"sintese":"texto com as seções","risco":["trecho li
             const s = (x.t == null ? 0 : x.t) + x.off, mm = String(Math.floor(s / 60)).padStart(2, '0'), ss = String(s % 60).padStart(2, '0');
             return `[${mm}:${ss}] ${x.f === 'psicologa' ? 'Psicóloga' : x.f === 'paciente' ? 'Paciente' : 'Acompanhante'}: ${x.txt}`;
           }).join('\n');
-          resp = geminiJson(await geminiCallAny([{ text: AI_PROMPT_SINTESE + aiAbordagemTxt(job) + aiGlossarioTxt() + '\n\nTRANSCRIÇÃO:\n' + aiMascaraNome(linhas, job.patientId) }], sig, info));
+          resp = geminiJson(await geminiCallAny([{ text: AI_PROMPT_SINTESE + aiAbordagemTxt(job) + aiGlossarioTxt() + '\n\nTRANSCRIÇÃO:\n' + aiMascaraNome(linhas, job.patientId) + aiNotasTxt(job) }], sig, info));
           segs = limpas.map((x, i) => {
             const ini = (x.t == null ? 0 : x.t) + x.off;
             const prox = limpas[i + 1] ? ((limpas[i + 1].t == null ? 0 : limpas[i + 1].t) + limpas[i + 1].off) : ini + 4;
@@ -3291,30 +3317,38 @@ Responda SOMENTE em JSON: {"sintese":"texto com as seções","risco":["trecho li
       } catch (e) {
         job.status = 'erro';
         job.msg = e.name === 'AbortError' ? 'Cancelado. A gravação continua guardada para tentar de novo.' : e.message;
-        if (e.name !== 'AbortError') showToast('⚠️ Não consegui gerar a síntese de ' + aiNomePac(job.patientId) + '. Veja o aviso no canto da tela.');
+        if (e.name !== 'AbortError') showToast('⚠️ Não consegui gerar o texto de ' + aiNomePac(job.patientId) + '. Veja o aviso no canto da tela.');
       }
       renderAiTray();
     }
     function aiJobCancelar(id) { const j = aiJobs.find(x => x.id === id); if (!j) return; if (j.status === 'processando') { try { j.abort.abort(); } catch (e) {} } else j.status = 'erro', j.msg = 'Cancelado. A gravação continua guardada para tentar de novo.'; renderAiTray(); }
-    function aiJobRetry(id) { const j = aiJobs.find(x => x.id === id); if (!j) return; j.status = 'fila'; j.etapa = 'Na fila'; j.pct = 0; j.msg = ''; renderAiTray(); aiRunQueue(); }
+    function aiJobRetry(id) { const j = aiJobs.find(x => x.id === id); if (!j) return; j.status = 'fila'; j.etapa = 'Na fila'; j.pct = 0; j.msg = ''; renderAiTray(); if (j.kind === 'evolucao') aiProcessJob(j); else aiRunQueue(); }
     function aiJobDescartar(id) {
       if (!confirm('Descartar? O áudio guardado será apagado e não poderá ser recuperado.')) return;
       aiJobs = aiJobs.filter(x => x.id !== id); renderAiTray();
     }
     function aiProntaDispensar(id) {
-      if (!confirm('Dispensar esta síntese? Se você ainda não a inseriu nas anotações, ela será apagada.')) return;
+      if (!confirm('Dispensar este aviso? Se for uma síntese que você ainda não inseriu nas anotações, ela será apagada.')) return;
       appState.aiProntas = aiProntas().filter(x => x.id !== id); saveState(); renderAiTray();
     }
     function aiProntaAbrir(id) {
       const r = aiProntas().find(x => x.id === id);
       if (!r) return;
+      if (r.kind === 'evolucao') {
+        const sl = document.getElementById('recordPatientSelect');
+        if (P(r.patientId) && sl.value !== r.patientId) { draftSalvaAtual(false); sl.value = r.patientId; draftPid = r.patientId; draftCarrega(); try { renderPatientHistory(); } catch (e) {} }
+        switchTab('prontuario');
+        appState.aiProntas = aiProntas().filter(x => x.id !== id); saveState(); renderAiTray();
+        const ev = document.getElementById('sessionEvolutionArea'); if (ev) { ev.scrollIntoView({ behavior: 'smooth', block: 'center' }); ev.focus(); }
+        return;
+      }
       const sel = document.getElementById('recordPatientSelect');
-      if (P(r.patientId)) { sel.value = r.patientId; try { renderPatientHistory(); } catch (e) {} }
+      if (P(r.patientId) && sel.value !== r.patientId) { draftSalvaAtual(false); sel.value = r.patientId; draftPid = r.patientId; draftCarrega(); try { renderPatientHistory(); } catch (e) {} }
       const d = document.getElementById('sessionDateInput'); if (d && r.dateIso) d.value = r.dateIso;
       const mo = document.getElementById('modalidadeSel'); if (mo && r.modalidade) { mo.value = r.modalidade; aiOnlineHint(); }
       transcriptSegments = JSON.parse(JSON.stringify(r.segments || []));
       generatedSynthesisText = r.synthesis;
-      document.getElementById('smartNotesStructuredBody').textContent = r.synthesis;
+      setSynthBody(r.synthesis);
       switchTab('prontuario');
       openSmartNotesModal('smartnotes');
     }
@@ -3331,7 +3365,7 @@ Responda SOMENTE em JSON: {"sintese":"texto com as seções","risco":["trecho li
         if (j.status === 'erro') cards.push(`<div class="ai-card"><b>⚠️ ${nome}</b><div class="ai-sub">${snEsc(j.msg)}</div><div class="ai-act">${btn('🔁 Tentar de novo', 'aiJobRetry', j.id, 'btn-primary')}${btn('Descartar', 'aiJobDescartar', j.id)}</div></div>`);
         else cards.push(`<div class="ai-card"><b>⏳ ${nome}</b><div class="ai-sub">${snEsc(j.etapa)}</div><div class="ai-bar"><div style="width:${j.pct || 3}%"></div></div><div class="ai-act">${btn('Cancelar', 'aiJobCancelar', j.id)}</div></div>`);
       });
-      prontas.forEach(r => cards.push(`<div class="ai-card"><b>✅ ${snEsc(aiNomePac(r.patientId))}</b><div class="ai-sub">Síntese pronta (${snEsc((r.dateIso || '').split('-').reverse().join('/'))})</div><div class="ai-act">${btn('Abrir', 'aiProntaAbrir', r.id, 'btn-primary')}${btn('✕', 'aiProntaDispensar', r.id)}</div></div>`));
+      prontas.forEach(r => cards.push(`<div class="ai-card"><b>✅ ${snEsc(aiNomePac(r.patientId))}</b><div class="ai-sub">${r.kind === 'evolucao' ? 'Evolução pronta' : 'Síntese pronta'} (${snEsc((r.dateIso || '').split('-').reverse().join('/'))})</div><div class="ai-act">${btn('Abrir', 'aiProntaAbrir', r.id, 'btn-primary')}${btn('✕', 'aiProntaDispensar', r.id)}</div></div>`));
       box.innerHTML = cards.join('');
       box.style.display = 'flex';
     }
@@ -3617,6 +3651,22 @@ Responda SOMENTE em JSON: {"sintese":"texto com as seções","risco":["trecho li
     }
 
     // Anotações digitadas pela profissional (ignora a síntese e a transcrição já inseridas)
+    function switchNotesTab(tab) {
+      const sint = tab === 'sintese';
+      document.getElementById('sessionNotesArea').style.display = sint ? 'none' : '';
+      document.getElementById('sessionSynthArea').style.display = sint ? '' : 'none';
+      document.getElementById('nTabNotas').classList.toggle('active', !sint);
+      document.getElementById('nTabSint').classList.toggle('active', sint);
+    }
+    // anotações do paciente de origem (tela, se ainda aberto; senão o rascunho dele)
+    function aiNotasDe(pid) {
+      if (document.getElementById('recordPatientSelect').value === pid) return snNotasProprias();
+      const d = rascunhos()[pid]; return d && d.notes ? d.notes.split(/SÍNTESE CLÍNICA DO ENCONTRO|TRANSCRIÇÃO DA SESSÃO:/)[0].trim() : '';
+    }
+    function aiNotasTxt(job) {
+      const n = aiMascaraNome(aiNotasDe(job.patientId), job.patientId).slice(0, 20000);
+      return n ? '\n\nANOTAÇÕES ESCRITAS PELA PSICÓLOGA (digitadas ou manuscritas, durante ou após a sessão): trate como observações clínicas dela e INTEGRE-AS à síntese junto com a transcrição; se divergirem do áudio, liste em "incertezas".\n' + n : '';
+    }
     function snNotasProprias() {
       const area = document.getElementById('sessionNotesArea').value;
       return area.split(/SÍNTESE CLÍNICA DO ENCONTRO|TRANSCRIÇÃO DA SESSÃO:/)[0].trim();
@@ -3715,9 +3765,38 @@ Responda SOMENTE em JSON: {"sintese":"texto com as seções","risco":["trecho li
       out += `\nCOMBINADOS E PRÓXIMOS PASSOS\n${snLista(a.combinados, 6)}`;
 
       generatedSynthesisText = out.trim();
-      document.getElementById('smartNotesStructuredBody').textContent = generatedSynthesisText;
+      setSynthBody(generatedSynthesisText);
     }
 
+    // Mostra a síntese formatada (títulos, Resumo / Pontos registrados / Leitura pela abordagem) sem permitir HTML do texto
+    function renderSynthBody(txt) {
+      const L = String(txt || '').split('\n');
+      const out = [];
+      let lista = false;
+      const fechaLista = () => { if (lista) { out.push('</ul>'); lista = false; } };
+      L.forEach((raw, i) => {
+        const l = raw.trim();
+        if (!l) { fechaLista(); return; }
+        const prox = (L[i + 1] || '').trim();
+        if (/^SÍNTESE CLÍNICA DO ENCONTRO$/.test(l)) { fechaLista(); out.push('<h3 class="serif sn-h1">' + snEsc(l) + '</h3>'); return; }
+        if (l.length >= 6 && l === l.toUpperCase() && /[A-ZÀ-Ý]/.test(l) && !/^[•⚠→(]/.test(l)) { fechaLista(); out.push('<h4 class="sn-h2">' + snEsc(l) + '</h4>'); return; }
+        const lab = l.match(/^(Resumo|Pontos registrados|Leitura pela abordagem):\s*(.*)$/);
+        if (lab) { fechaLista(); out.push('<p class="sn-p"><strong class="sn-lab">' + snEsc(lab[1]) + ':</strong> ' + snEsc(lab[2]) + '</p>'); return; }
+        if (/^[•\-]\s+/.test(l)) { if (!lista) { out.push('<ul class="sn-ul">'); lista = true; } out.push('<li>' + snEsc(l.replace(/^[•\-]\s+/, '')) + '</li>'); return; }
+        fechaLista();
+        if (/^Resumo:/.test(prox)) out.push('<h5 class="sn-tema">' + snEsc(l) + '</h5>');
+        else out.push('<p class="sn-p">' + snEsc(l) + '</p>');
+      });
+      fechaLista();
+      return out.join('');
+    }
+    function setSynthBody(txt) { document.getElementById('smartNotesStructuredBody').innerHTML = renderSynthBody(txt); }
+    function snToggleOculto() {
+      const m = document.getElementById('smartNotesModal');
+      const on = !m.classList.contains('sn-oculto');
+      m.classList.toggle('sn-oculto', on);
+      document.getElementById('snOcultarBtn').textContent = on ? '👁️ Mostrar conteúdo' : '🙈 Ocultar conteúdo';
+    }
     function openSmartNotesModal(tab) {
       document.getElementById('smartNotesModal').classList.add('open');
       switchSmartNotesTab(tab || 'smartnotes');
@@ -3800,13 +3879,13 @@ Responda SOMENTE em JSON: {"sintese":"texto com as seções","risco":["trecho li
     }
 
     function insertSynthesisIntoNotes() {
-      const notesArea = document.getElementById('sessionNotesArea');
-      notesArea.value = notesArea.value.trim()
-        ? `${notesArea.value.trim()}\n\n${generatedSynthesisText}`
-        : generatedSynthesisText;
+      const sa = document.getElementById('sessionSynthArea');
+      if (sa.value.trim() && sa.value.trim() !== generatedSynthesisText.trim() && !confirm('Já existe uma síntese escrita. Substituir pela nova?')) return;
+      sa.value = generatedSynthesisText;
+      switchNotesTab('sintese');
       closeSmartNotesModal();
-      markAutoDraft();
-      showToast('Síntese adicionada às Anotações da Sessão!');
+      markAutoDraft(); draftAgenda();
+      showToast('Síntese adicionada! Suas anotações continuam na aba Anotações.');
     }
 
     function insertTranscriptIntoNotes() {
@@ -3823,44 +3902,55 @@ Responda SOMENTE em JSON: {"sintese":"texto com as seções","risco":["trecho li
 
     const AI_PROMPT_EVOL = `Você é um assistente de apoio à documentação de uma psicóloga clínica e neuropsicóloga brasileira. A seguir estão as anotações e/ou a síntese de uma sessão. Com base SOMENTE nelas, preencha a Ficha de Evolução do prontuário, em português do Brasil, linguagem técnica, objetiva e sóbria, sem diagnóstico, sem inventar, e sem copiar falas do paciente. Chame sempre a pessoa de "paciente" (nunca "pessoa atendida" nem "pessoa paciente"). Se uma seção não tiver informação, escreva que não foi abordado na sessão.
 Responda SOMENTE em JSON: {"demandas":["tópicos curtos das demandas e objetivos em foco"],"evolucao":"parágrafo sobre a evolução clínica desde a última sessão, conforme relatado","situacoes":["tópicos: situações-alvo, pensamentos, emoções e comportamentos"],"procedimentos":"parágrafo sobre procedimentos e intervenções utilizados pela psicóloga","planos":["tópicos: planos de ação e combinados"],"encaminhamentos":"parágrafo sobre encaminhamentos, continuidade ou encerramento","risco":"se houver menção a risco (ideação, autolesão, tentativa, desesperança), descreva em uma frase; senão, string vazia"}`;
+    // Evolução com IA: vira um trabalho na fila (segundo plano). O resultado cai no rascunho do paciente de ORIGEM.
     async function generateEvolutionFromNotes() {
-      if (!transcriptSegments.length && !snNotasProprias()) {
+      if (!transcriptSegments.length && !snNotasProprias() && !document.getElementById('sessionSynthArea').value.trim()) {
         return showToast('Grave a sessão ou escreva anotações antes de gerar a evolução.');
       }
       if (!(await geminiGetKey())) return generateEvolutionLocal();
       const area = document.getElementById('sessionEvolutionArea');
       if (area.value.trim() && !confirm('Substituir a ficha que já está escrita?')) return;
-      const btn = document.getElementById('evolIaBtn');
       const pid = document.getElementById('recordPatientSelect').value;
-      let fonte = document.getElementById('sessionNotesArea').value.trim();
+      if (aiJobs.some(j => j.kind === 'evolucao' && j.patientId === pid && j.status !== 'erro')) return showToast('A evolução deste paciente já está sendo gerada em segundo plano.');
+      aiJobs = aiJobs.filter(j => !(j.kind === 'evolucao' && j.patientId === pid)); // descarta tentativa antiga com erro
+      const sintTxt = document.getElementById('sessionSynthArea').value.trim(), notTxt = snNotasProprias();
+      let fonte = (sintTxt ? 'SÍNTESE VALIDADA DA SESSÃO:\n' + sintTxt + (notTxt ? '\n\nANOTAÇÕES DA PROFISSIONAL:\n' + notTxt : '') : document.getElementById('sessionNotesArea').value.trim());
       if (!fonte) fonte = transcriptSegments.map(x => (x.speaker === 'Dra. Beatriz' ? 'Dra. Beatriz' : 'Paciente') + ': ' + x.text).join('\n');
       fonte = aiMascaraNome(fonte, pid).slice(0, 60000);
-      if (btn) { btn.disabled = true; btn.textContent = '⏳ Gerando…'; }
-      try {
-        const resp = geminiJson(await geminiCallAny([{ text: AI_PROMPT_EVOL + aiAbordagemTxt({ abordagem: (document.getElementById('abordagemSel') || {}).value }) + aiGlossarioTxt() + '\n\nANOTAÇÕES DA SESSÃO:\n' + fonte }], undefined, m => { if (btn) btn.textContent = '⏳ ' + m; }));
-        const patient = P(pid);
-        const patName = patient ? patient.name.replace(' (Exemplo)', '') : 'Paciente';
-        const dateBr = (document.getElementById('sessionDateInput').value || todayIso).split('-').reverse().join('/');
-        const crp = appState.crp || 'CRP em registro';
-        const lis = v => (Array.isArray(v) ? v : [v]).filter(Boolean).map(x => '• ' + x + '\n').join('') || 'Não abordado na sessão.\n';
-        const par = v => (String(v || '').trim() || 'Não abordado na sessão.') + '\n';
-        let a = null; try { a = analyzeSession(); } catch (e) {}
-        let ficha = `FICHA DE EVOLUÇÃO CLÍNICA\nPaciente: ${patName}\nProfissional: Dra. Beatriz Parente — ${crp}\nData da Sessão: ${dateBr}\nConsulta realizada: ${(document.getElementById('modalidadeSel') || {}).value || 'Presencial'}\n\n`;
-        if (resp.risco && String(resp.risco).trim()) ficha += `⚠️ ATENÇÃO — RISCO: ${String(resp.risco).trim()}\n\n`;
-        else if (a) ficha += snAlerta(a);
-        ficha += 'Demandas e objetivos em foco na sessão:\n' + lis(resp.demandas);
-        ficha += '\nEvolução clínica desde a última sessão:\n' + par(resp.evolucao);
-        ficha += '\nSituações-alvo, pensamentos, emoções e comportamentos:\n' + lis(resp.situacoes);
-        ficha += '\nProcedimentos e intervenções utilizados:\n' + par(resp.procedimentos);
-        ficha += '\nPlanos de ação e combinados:\n' + lis(resp.planos);
-        ficha += '\nEncaminhamentos, continuidade ou encerramento:\n' + par(resp.encaminhamentos);
-        area.value = ficha.trim();
-        markAutoDraft();
-        showToast('Evolução gerada com a IA. Revise antes de salvar.');
-      } catch (e) {
-        showToast('Não consegui usar a IA agora (' + (e.message || 'erro') + '). Gerei a ficha pelo modo local.');
-        generateEvolutionLocal(true);
-      } finally { if (btn) { btn.disabled = false; btn.textContent = 'Gerar Evolução →'; } }
+      const patient = P(pid);
+      aiNovoJob('evolucao', {
+        fonte, segments: JSON.parse(JSON.stringify(transcriptSegments)), notas: snNotasProprias(),
+        patName: patient ? patient.name.replace(' (Exemplo)', '') : 'Paciente', crp: appState.crp || 'CRP em registro'
+      });
+      showToast('Gerando a evolução em segundo plano. Pode trocar de paciente e continuar.');
+    }
+    function aiComposeEvolucao(resp, job) {
+      const dateBr = (job.dateIso || todayIso).split('-').reverse().join('/');
+      const lis = v => (Array.isArray(v) ? v : [v]).filter(Boolean).map(x => '• ' + x + '\n').join('') || 'Não abordado na sessão.\n';
+      const par = v => (String(v || '').trim() || 'Não abordado na sessão.') + '\n';
+      let a = null; try { a = analyzeSession(job.segments, job.notas); } catch (e) {}
+      let ficha = `FICHA DE EVOLUÇÃO CLÍNICA\nPaciente: ${job.patName}\nProfissional: Dra. Beatriz Parente — ${job.crp}\nData da Sessão: ${dateBr}\nConsulta realizada: ${job.modalidade || 'Presencial'}\n\n`;
+      if (resp.risco && String(resp.risco).trim()) ficha += `⚠️ ATENÇÃO — RISCO: ${String(resp.risco).trim()}\n\n`;
+      else if (a) ficha += snAlerta(a);
+      ficha += 'Demandas e objetivos em foco na sessão:\n' + lis(resp.demandas);
+      ficha += '\nEvolução clínica desde a última sessão:\n' + par(resp.evolucao);
+      ficha += '\nSituações-alvo, pensamentos, emoções e comportamentos:\n' + lis(resp.situacoes);
+      ficha += '\nProcedimentos e intervenções utilizados:\n' + par(resp.procedimentos);
+      ficha += '\nPlanos de ação e combinados:\n' + lis(resp.planos);
+      ficha += '\nEncaminhamentos, continuidade ou encerramento:\n' + par(resp.encaminhamentos);
+      return ficha.trim();
+    }
+    // grava a ficha pronta no rascunho do paciente de origem (e na tela, se ele ainda estiver aberto)
+    function aiEntregaEvolucao(job, ficha) {
+      const pid = job.patientId;
+      if (document.getElementById('recordPatientSelect').value === pid) {
+        document.getElementById('sessionEvolutionArea').value = ficha;
+        markAutoDraft(); draftPid = pid; draftSalvaAtual(true);
+      } else {
+        const d = rascunhos()[pid] || { notes: '', segs: [], synth: '' };
+        d.evol = ficha; d.auto = true; d.rev = false; d.at = Date.now();
+        rascunhos()[pid] = d; saveState();
+      }
     }
     function generateEvolutionLocal(semConfirmar) {
       if (!transcriptSegments.length && !snNotasProprias()) {
@@ -3930,9 +4020,12 @@ Consulta realizada: ${(document.getElementById('modalidadeSel') || {}).value || 
       elapsedSeconds = 0;
       document.getElementById('sessionTimerDisplay').textContent = '00:00:00';
       document.getElementById('sessionNotesArea').value = '';
+      document.getElementById('sessionSynthArea').value = '';
+      switchNotesTab('notas');
       document.getElementById('sessionEvolutionArea').value = '';
       document.getElementById('finishAudioBtn').style.display = 'none';
       discardProcessedSession();
+      draftSalvaAtual(true);
     }
 
     function deleteSessionNote(patientId, sessionId) {
@@ -5264,6 +5357,43 @@ Qualquer dúvida, estou à disposição. — Dra. Beatriz Parente`;
       const c = document.getElementById('autoReviewedChk');
       if (c) c.checked = false;
     }
+    // ---- rascunho por paciente: anotações, ficha e transcrição não se misturam ao trocar de paciente ----
+    let draftPid = null, draftTimer = null, evolCtl = null;
+    function rascunhos() { if (!appState.rascunhos || typeof appState.rascunhos !== 'object') appState.rascunhos = {}; return appState.rascunhos; }
+    function draftSalvaAtual(persist) {
+      const na = document.getElementById('sessionNotesArea'), ev = document.getElementById('sessionEvolutionArea'), sy = document.getElementById('sessionSynthArea');
+      if (!draftPid || !na || !ev || !sy) return;
+      const rv = document.getElementById('autoReviewedChk');
+      if (!na.value.trim() && !sy.value.trim() && !ev.value.trim() && !transcriptSegments.length && !generatedSynthesisText) delete rascunhos()[draftPid];
+      else rascunhos()[draftPid] = { notes: na.value, syn: sy.value, evol: ev.value, segs: transcriptSegments, synth: generatedSynthesisText, auto: !!autoPendente, rev: !!(rv && rv.checked), at: Date.now() };
+      if (persist) saveState();
+    }
+    function draftCarrega() {
+      const d = rascunhos()[draftPid] || null;
+      document.getElementById('sessionNotesArea').value = d ? d.notes || '' : '';
+      document.getElementById('sessionEvolutionArea').value = d ? d.evol || '' : '';
+      document.getElementById('sessionSynthArea').value = d ? d.syn || '' : '';
+      switchNotesTab('notas');
+      transcriptSegments = d && Array.isArray(d.segs) ? d.segs : [];
+      generatedSynthesisText = d ? d.synth || '' : '';
+      resetAutoDraft();
+      if (d && d.auto) { autoPendente = true; const b = document.getElementById('autoDraftBanner'); if (b) b.style.display = 'block'; const c = document.getElementById('autoReviewedChk'); if (c) c.checked = !!d.rev; }
+      try { document.getElementById('savedAudioBar').style.display = 'none'; } catch (e) {}
+    }
+    function onRecordPatientChange() {
+      const sel = document.getElementById('recordPatientSelect');
+      if (draftPid && draftPid !== sel.value) draftSalvaAtual(false);
+      draftPid = sel.value;
+      draftCarrega();
+      saveState();
+      renderPatientHistory();
+    }
+    function draftAgenda() { if (!draftPid) draftPid = document.getElementById('recordPatientSelect').value; clearTimeout(draftTimer); draftTimer = setTimeout(() => draftSalvaAtual(true), 800); }
+    document.addEventListener('DOMContentLoaded', () => {
+      ['sessionNotesArea', 'sessionSynthArea', 'sessionEvolutionArea'].forEach(id => { const e = document.getElementById(id); if (e) e.addEventListener('input', draftAgenda); });
+      ['mousedown', 'focus', 'touchstart'].forEach(ev => { const sl = document.getElementById('recordPatientSelect'); if (sl) sl.addEventListener(ev, () => { if (!draftPid) draftPid = sl.value; }); });
+      setTimeout(() => { try { const v = document.getElementById('recordPatientSelect').value; if (v && !draftPid) { draftPid = v; if (rascunhos()[v] && !document.getElementById('sessionNotesArea').value.trim()) draftCarrega(); } } catch (e) {} }, 600);
+    });
     function resetAutoDraft() {
       autoPendente = false;
       const b = document.getElementById('autoDraftBanner');
@@ -5275,7 +5405,8 @@ Qualquer dúvida, estou à disposição. — Dra. Beatriz Parente`;
     function saveSessionNote() {
       const patientId = document.getElementById('recordPatientSelect').value;
       const date = document.getElementById('sessionDateInput').value;
-      const text = document.getElementById('sessionNotesArea').value.trim();
+      const notasTxt = document.getElementById('sessionNotesArea').value.trim(), sintTxt = document.getElementById('sessionSynthArea').value.trim();
+      const text = notasTxt && sintTxt ? notasTxt + '\n\n' + sintTxt : (notasTxt || sintTxt);
       const evolution = document.getElementById('sessionEvolutionArea').value.trim();
       if (!patientId) return showToast('Selecione um paciente primeiro.');
       if (!text && !evolution) return showToast('Preencha as anotações ou a ficha de evolução antes de salvar.');
