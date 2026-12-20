@@ -371,7 +371,7 @@
   <div id="patientPublicFormOverlay" style="display:none; min-height:100vh; background:var(--bg-linen); padding:24px 16px;">
     <div style="max-width:680px; margin:0 auto; background:#fff; border:1px solid var(--border); border-radius:20px; padding:28px; box-shadow:var(--shadow);">
       <div style="text-align:center; border-bottom:2px solid var(--bordo); padding-bottom:16px; margin-bottom:20px;">
-        <div class="serif" style="font-size:1.7rem; font-weight:700; color:var(--bordo);">Dra. Beatriz Parente</div>
+        <div class="serif" style="font-size:1.7rem; font-weight:700; color:var(--bordo);">Beatriz Parente</div>
         <div style="font-size:0.84rem; color:var(--text-muted);" id="pubFormPsiMeta">Psicologia Clínica • Formulário de Acompanhamento</div>
       </div>
       <div style="background:var(--bordo-soft); padding:12px 16px; border-radius:12px; margin-bottom:18px; font-size:0.88rem;">
@@ -388,10 +388,10 @@
       <div id="pubFormCompletedBox" style="display:none; margin-top:18px; padding:18px; background:var(--sage-soft); border:1px solid var(--sage); border-radius:14px;">
         <strong style="color:#0E2748; font-size:1rem;">✓ Respostas registradas com sucesso!</strong>
         <p style="font-size:0.84rem; color:#0E2748; margin:6px 0 12px;">
-          O resumo das suas respostas foi copiado. Se o WhatsApp não abrir automaticamente, clique no botão abaixo para enviar para a Dra. Beatriz:
+          O resumo das suas respostas foi copiado. Se o WhatsApp não abrir automaticamente, clique no botão abaixo para enviar para a Beatriz:
         </p>
         <div style="display:flex; flex-wrap:wrap; gap:8px;">
-          <a id="pubWhatsappSendAnchor" href="#" target="_blank" class="btn btn-sage">📲 Abrir WhatsApp da Dra. Beatriz e Enviar</a>
+          <a id="pubWhatsappSendAnchor" href="#" target="_blank" class="btn btn-sage">📲 Abrir WhatsApp da Beatriz e Enviar</a>
           <button type="button" class="btn btn-outline" onclick="copyPublicReturnPayload()">📋 Copiar Respostas Novamente</button>
         </div>
         <textarea id="pubReturnPreviewArea" readonly style="margin-top:12px; min-height:140px; font-size:0.82rem; background:#fff;"></textarea>
@@ -414,8 +414,8 @@
       <div style="display:flex; align-items:center; gap:14px;">
         <img id="a4BrandIcon" alt="Logo Beatriz Parente" style="width:54px; height:54px; object-fit:contain;" />
         <div>
-          <div class="serif" style="font-size:1.55rem; font-weight:700; color:#0E2748;">Dra. Beatriz Parente</div>
-        <div style="font-size:0.85rem; color:#555;">Neuropsicologia &bull; Psicologia Clínica &bull; @psicologabeatrizparente</div>
+          <div class="serif" style="font-size:1.55rem; font-weight:700; color:#0E2748;">Beatriz Parente</div>
+        <div style="font-size:0.85rem; color:#555;" id="a4SpecLine">Psicologia Clínica &bull; @psicologabeatrizparente</div>
         <div style="font-size:0.82rem; color:#4294AE; font-weight:600;" id="a4CrpText">CRP 11/13828</div>
         </div>
       </div>
@@ -427,8 +427,8 @@
     <div class="a4-body" id="a4BodyContent"></div>
     <div class="a4-footer">
       <div class="signature-line"></div>
-      <div style="font-weight:700; font-size:0.95rem; color:#2A1E21;">Dra. Beatriz Parente</div>
-      <div style="font-size:0.82rem; color:#555;" id="a4FooterCrp">Neuropsicóloga &bull; Psicóloga Clínica</div>
+      <div style="font-weight:700; font-size:0.95rem; color:#2A1E21;" id="a4FooterName">Beatriz Teixeira Parente Lima</div>
+      <div style="font-size:0.82rem; color:#555;" id="a4FooterCrp">Psicóloga &bull; CRP 11/13828</div>
     </div>
   </div>
 
@@ -506,6 +506,8 @@
             <button class="btn btn-primary" onclick="switchTab('prontuario')">🎙️ Iniciar Sessão</button>
           </div>
         </div>
+
+        <div class="card" id="hojeCard" style="margin-bottom:16px;"></div>
 
         <div class="grid-4">
           <div class="stat-card">
@@ -713,6 +715,7 @@
           <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:12px;">
             <button type="button" class="btn btn-sm btn-gold" onclick="openFicha(document.getElementById('recordPatientSelect').value)">📁 Ficha clínica do paciente</button>
             <span id="recordPatientAlerts"></span>
+            <span id="quickTaskRow" style="display:inline-flex; gap:6px; align-items:center; flex-wrap:wrap; margin-top:6px;"><input type="text" id="quickTaskInput" placeholder="📌 Combinado para a próxima sessão…" style="min-width:230px;" onkeydown="if(event.key==='Enter'){event.preventDefault();addTarefaRapida();}" /><button type="button" class="btn btn-sm btn-outline" onclick="addTarefaRapida()">＋ Combinado</button></span>
           </div>
 
           <div class="voice-panel">
@@ -935,6 +938,8 @@
                 <option value="plano_seguranca">Plano de Cuidado & Segurança</option>
                 <option value="contrato">Contrato Terapêutico & Sigilo (LGPD)</option>
                 <option value="recibo">Recibo de Atendimento Psicológico</option>
+                <option value="termo_gravacao">Termo de Consentimento para Gravação das Sessões</option>
+                <option value="alta">Sumário de Alta / Encerramento</option>
               </select>
             </div>
             <div class="form-group" style="margin-bottom:0;">
@@ -1257,7 +1262,7 @@
             </div>
             <div class="list-item" style="flex-direction:column; align-items:stretch;">
               <strong style="color:var(--bordo); font-size:0.86rem;">3. Retomada gentil com paciente inativo</strong>
-              <p style="font-size:0.8rem; color:var(--text-muted); margin:4px 0;">Olá! Passando para desejar uma boa semana e lembrar que, caso sinta necessidade de retomar seu espaço de escuta e cuidado terapêutico, sigo à disposição. Com carinho, Dra. Beatriz Parente.</p>
+              <p style="font-size:0.8rem; color:var(--text-muted); margin:4px 0;">Olá! Passando para desejar uma boa semana e lembrar que, caso sinta necessidade de retomar seu espaço de escuta e cuidado terapêutico, sigo à disposição. Com carinho, Beatriz Parente.</p>
               <button type="button" class="btn btn-sm btn-outline" onclick="copyQuickScript(2)">📋 Copiar Script</button>
             </div>
           </div>
@@ -1292,8 +1297,8 @@
           <label style="font-size:0.8rem; font-weight:600;">Modelo
             <select id="geminiModelSel" onchange="geminiModelChanged()" style="width:auto; margin-left:6px;"><option value="gemini-2.5-flash">gemini-2.5-flash</option></select>
           </label>
-          <label style="display:block; font-size:0.8rem; font-weight:600; margin-top:10px;">Termos e nomes que costumam aparecer nas sessões (a IA usará esta grafia; um por linha ou separados por vírgula)
-            <textarea id="aiGlossario" rows="2" onchange="aiSalvaGlossario()" placeholder="Ex.: Sintropia, nomes de abordagens, medicamentos..." style="margin-top:4px;"></textarea>
+          <label style="display:block; font-size:0.8rem; font-weight:600; margin-top:10px;">Palavras difíceis (opcional): se a transcrição escreve errado algum nome ou termo que você usa muito, escreva aqui do jeito certo
+            <textarea id="aiGlossario" rows="2" onchange="aiSalvaGlossario()" placeholder="Ex.: nome de um medicamento, de um teste ou de uma técnica. Pode deixar em branco." style="margin-top:4px;"></textarea>
           </label>
           <div id="geminiStatus" style="font-size:0.84rem; margin-top:8px; line-height:1.5;"></div>
           <p style="font-size:0.76rem; color:var(--text-muted); margin-top:8px; line-height:1.5;">A chave fica só neste aparelho (criptografada se a senha do consultório estiver ativa) e <strong>não entra nos backups nem no Drive</strong>: em cada aparelho, cole a chave uma vez.</p>
@@ -2343,7 +2348,7 @@
               id: 's1',
               date: todayIso,
               text: 'Síntese Clínica: Sessão focada no reconhecimento de limites laborais e estratégias de autocuidado.',
-              evolution: 'FICHA DE EVOLUÇÃO CLÍNICA\nPaciente: Camila Vasconcelos\nProfissional: Dra. Beatriz Parente\n\nDemandas em foco: Sobrecarga profissional e dificuldade de dizer não.\nEvolução observada: Paciente apresentou maior clareza sobre seus limites e iniciou práticas de pausa na rotina.'
+              evolution: 'FICHA DE EVOLUÇÃO CLÍNICA\nPaciente: Camila Vasconcelos\nProfissional: Beatriz Teixeira Parente Lima\n\nDemandas em foco: Sobrecarga profissional e dificuldade de dizer não.\nEvolução observada: Paciente apresentou maior clareza sobre seus limites e iniciou práticas de pausa na rotina.'
             }
           ],
           scaleResults: []
@@ -2426,20 +2431,27 @@
           vaultKey = key;
           vaultSalt = box.salt;
           loadState(text);
+          let manter = false; try { manter = localStorage.getItem('consultorio_manter_senha') === '1'; } catch (e) {}
+          if (!manter) setTimeout(() => {
+            if (!vaultKey) return;
+            if (confirm('Quer parar de pedir senha ao abrir o site?\n\nOK = remover a senha agora.\nCancelar = manter a senha (não pergunto de novo).')) removerSenha(true);
+            else { try { localStorage.setItem('consultorio_manter_senha', '1'); } catch (e) {} }
+          }, 1800);
           return true;
         } catch (e) { msg = 'Senha incorreta. Tente novamente:'; }
       }
     }
 
     // Tira a senha: os dados (e a chave do Gemini) passam a ficar sem criptografia neste aparelho; o site deixa de pedir senha ao abrir.
-    async function removerSenha() {
+    async function removerSenha(semConfirmar) {
       if (!vaultKey) return showToast('Não há senha ativa neste aparelho.');
-      if (!confirm('Remover a senha?\n\nO site vai parar de pedir senha ao abrir. Os dados ficam sem criptografia neste aparelho (quem usar este aparelho desbloqueado poderá vê-los).')) return;
+      if (!semConfirmar && !confirm('Remover a senha?\n\nO site vai parar de pedir senha ao abrir. Os dados ficam sem criptografia neste aparelho (quem usar este aparelho desbloqueado poderá vê-los).')) return;
       await vaultQueue;
       let gk = '';
       try { gk = await geminiGetKey(); } catch (e) {}
       vaultKey = null; vaultSalt = '';
       delete appState.pin;
+      try { localStorage.removeItem('consultorio_manter_senha'); } catch (e) {}
       saveState();
       await vaultQueue;
       try { if (gk) localStorage.setItem(GEM_KEY_STORE, gk); } catch (e) {}
@@ -3177,7 +3189,7 @@
       return new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.onerror = () => rej(new Error('Não consegui ler o áudio.')); fr.readAsDataURL(blob); });
     }
     function aiGlossarioTxt() {
-      const g = String(appState.aiGlossario === undefined ? 'Sintropia' : appState.aiGlossario).trim();
+      const g = String(appState.aiGlossario === 'Sintropia' ? '' : (appState.aiGlossario || '')).trim();
       return g ? `\nTermos, nomes e abordagens que costumam aparecer (use exatamente esta grafia quando forem ditos): ${g.replace(/\n+/g, ', ')}.` : '';
     }
     const AI_ABORD = { TCC: 'Terapia Cognitivo-Comportamental (pensamentos automáticos, crenças, emoções, comportamentos, gatilhos)', ACT: 'Terapia de Aceitação e Compromisso (fusão cognitiva, evitação experiencial, valores, ação comprometida)', DBT: 'Terapia Comportamental Dialética (regulação emocional, tolerância ao mal-estar, efetividade interpessoal, validação)', Esquemas: 'Terapia do Esquema (esquemas iniciais desadaptativos, modos, necessidades emocionais)', Psicanalise: 'Psicanálise / Psicodinâmica (conflitos, defesas, transferência, repetições)', Humanista: 'Abordagem Humanista / Centrada na Pessoa (experiência subjetiva, congruência, autoatualização)', Gestalt: 'Gestalt-terapia (contato, awareness, figura e fundo, ciclo de contato)', Sistemica: 'Terapia Sistêmica / Familiar (padrões relacionais, papéis, contexto familiar)', Neuropsi: 'Neuropsicologia (funções cognitivas, queixas de atenção/memória/funções executivas, impacto funcional)', Integrativa: 'abordagem integrativa/eclética' };
@@ -3190,7 +3202,7 @@
       appState.aiGlossario = document.getElementById('aiGlossario').value.trim();
       saveState();
     }
-    const AI_PROMPT_TRANSCR = `Você receberá o áudio de uma sessão de psicologia/neuropsicologia em português do Brasil, entre a psicóloga (Dra. Beatriz) e um(a) paciente.
+    const AI_PROMPT_TRANSCR = `Você receberá o áudio de uma sessão de psicologia/neuropsicologia em português do Brasil, entre a psicóloga e um(a) paciente.
 Tarefa: transcreva fielmente, com pontuação, separando as falas por quem falou. Identifique quem é quem pela voz e pelo contexto: a psicóloga conduz, pergunta, acolhe e faz intervenções; o paciente relata. Se houver uma terceira voz (acompanhante), use "outro".
 Regras: transcreva exatamente as palavras ditas; NUNCA troque uma palavra pouco comum (nome próprio, termo técnico, nome de abordagem) por outra parecida e mais conhecida; se não tiver certeza de uma palavra, escreva como ouviu seguida de [?]; trechos incompreensíveis ficam como [inaudível]; não invente nada; não resuma; não inclua comentários seus.
 Responda SOMENTE em JSON: {"falas":[{"falante":"psicologa|paciente|outro","inicio":"mm:ss","texto":"..."}]} em que "inicio" é o instante da fala neste áudio.`;
@@ -3200,9 +3212,10 @@ SÍNTESE CLÍNICA (um ou dois parágrafos corridos: queixa e contexto da sessão
 TEMAS TRABALHADOS (2 a 5 temas. Para cada tema, nesta forma exata: uma linha com o título do tema; depois "Resumo:" com um parágrafo em suas próprias palavras; depois "Pontos registrados:" seguido de 2 a 4 linhas começando com "• "; depois "Leitura pela abordagem:" com 2 ou 3 frases, em linguagem de hipótese ("sugere", "pode indicar"). NÃO copie falas do paciente, NÃO use aspas nem marcações de tempo [mm:ss]; a transcrição já guarda isso)
 INTERVENÇÕES REALIZADAS PELA PSICÓLOGA
 AVALIAÇÃO DE RISCO (única exceção: se houver risco, cite a frase-chave literal e diga quem falou. Considere ideação, tentativa recente — inclusive ingestão de medicamentos e hospitalização —, autolesão, desesperança e frases como "ser um peso". Se algo disso aparecer, destaque como prioridade e sugira à profissional avaliar o risco e o plano de segurança. Se não houve menção a risco, escreva que não houve menção no material)
+HIPÓTESE DIAGNÓSTICA E SUGESTÃO DE CONDUÇÃO DO TRATAMENTO (duas partes, cada uma com seu rótulo em uma linha: "Hipótese diagnóstica:" com 1 a 3 hipóteses em linguagem de hipótese ("sugere", "é compatível com", "a investigar"), cada uma com uma frase dizendo em que do relato ela se apoia e o que falta confirmar, citando critérios ou instrumentos úteis (ex.: escalas) quando fizer sentido; depois "Sugestão de condução:" com 3 a 5 linhas começando com "• ": focos terapêuticos, técnicas coerentes com a abordagem escolhida, frequência/ritmo do acompanhamento, instrumentos de avaliação e se cabe encaminhamento (psiquiatria, neuropsicológica, outros). É apenas uma hipótese para a profissional revisar e confirmar clinicamente: nunca afirme diagnóstico fechado e NÃO sugira medicamentos nem doses.)
 COMBINADOS E PRÓXIMOS PASSOS
 PONTOS PARA RETOMAR NA PRÓXIMA SESSÃO
-Regras: chame sempre a pessoa de "paciente" (nunca "pessoa atendida"); baseie-se apenas no que foi dito; não faça diagnóstico; não invente; se algo estiver ambíguo ou com possível erro de transcrição ou de atribuição de falante, liste em "incertezas".
+Regras: chame sempre a pessoa de "paciente" (nunca "pessoa atendida"); baseie-se apenas no que foi dito; não dê diagnóstico fechado (apenas a hipótese pedida acima, sempre sujeita à confirmação da profissional); não invente; se algo estiver ambíguo ou com possível erro de transcrição ou de atribuição de falante, liste em "incertezas".
 Responda SOMENTE em JSON: {"sintese":"texto com as seções","risco":["trecho literal (quem falou, [mm:ss])"],"incertezas":["..."]}`;
     function aiParseTempo(t) {
       const m = String(t || '').match(/(?:(\d+):)?(\d{1,2}):(\d{2})/);
@@ -3251,7 +3264,7 @@ Responda SOMENTE em JSON: {"sintese":"texto com as seções","risco":["trecho li
       return out;
     }
 
-    let aiJobs = [], aiQueueRunning = false;
+    let aiJobs = [], aiQueueRunning = 0;
     function aiProntas() { if (!Array.isArray(appState.aiProntas)) appState.aiProntas = []; return appState.aiProntas; }
     function aiNomePac(id) { const p = P(id); return p && p.name ? p.name.replace(/\s*\(.*?\)\s*/g, ' ').trim() : 'Paciente'; }
     function aiNovoJob(kind, extra) {
@@ -3265,15 +3278,16 @@ Responda SOMENTE em JSON: {"sintese":"texto com as seções","risco":["trecho li
       return job;
     }
     async function aiRunQueue() {
-      if (aiQueueRunning) return;
-      aiQueueRunning = true;
-      try {
-        for (;;) {
-          const j = aiJobs.find(x => x.status === 'fila' && x.kind !== 'evolucao');
-          if (!j) break;
-          await aiProcessJob(j);
-        }
-      } finally { aiQueueRunning = false; renderAiTray(); }
+      // até 2 pacientes ao mesmo tempo (antes era um por vez)
+      const livres = 2 - aiQueueRunning;
+      if (livres <= 0) return;
+      for (let k = 0; k < livres; k++) {
+        const j = aiJobs.find(x => x.status === 'fila' && x.kind !== 'evolucao');
+        if (!j) break;
+        aiQueueRunning++;
+        j.status = 'processando';
+        aiProcessJob(j).finally(() => { aiQueueRunning--; renderAiTray(); aiRunQueue(); });
+      }
     }
     async function aiProcessJob(job) {
       job.status = 'processando'; job.msg = ''; job.abort = new AbortController();
@@ -3296,11 +3310,22 @@ Responda SOMENTE em JSON: {"sintese":"texto com as seções","risco":["trecho li
         }
         if (job.kind === 'audio') {
           const n = job.parts.length, falas = [];
+          // partes transcritas até 3 ao mesmo tempo; a ordem final é preservada
+          const resultados = new Array(n);
+          let prox = 0, feitas = 0;
+          et(`Transcrevendo e separando quem falou (${n} parte${n > 1 ? 's' : ''})…`, 5);
+          const worker = async () => {
+            while (prox < n) {
+              const i = prox++;
+              try { resultados[i] = await aiTranscribePart(job.parts[i], sig, info); } catch (e) { prox = n; throw e; }
+              feitas++;
+              et(`Transcrevendo e separando quem falou (${feitas} de ${n} partes prontas)…`, Math.round(5 + 70 * feitas / n));
+            }
+          };
+          await Promise.all(Array.from({ length: Math.min(3, n) }, worker));
           let offset = 0;
           for (let i = 0; i < n; i++) {
-            et(`Transcrevendo e separando quem falou (parte ${i + 1} de ${n})…`, Math.round(5 + 70 * i / n));
-            const fs = await aiTranscribePart(job.parts[i], sig, info);
-            fs.forEach(f => falas.push({ f: f.falante, t: aiParseTempo(f.inicio), txt: String(f.texto || '').trim(), off: offset }));
+            resultados[i].forEach(f => falas.push({ f: f.falante, t: aiParseTempo(f.inicio), txt: String(f.texto || '').trim(), off: offset }));
             offset += job.parts[i].dur;
           }
           const limpas = falas.filter(x => x.txt);
@@ -3737,7 +3762,7 @@ Responda SOMENTE em JSON: {"sintese":"texto com as seções","risco":["trecho li
     }
     const SN_VAZIO = '• (não identificado automaticamente; preencher se houver)\n';
     function snCitar(f) {
-      const origem = f.quem === 'psi' ? 'Dra.' : f.quem === 'pac' ? 'Paciente' : f.quem === 'inc' ? 'Trecho (falante a confirmar)' : 'Anotação';
+      const origem = f.quem === 'psi' ? 'Psicóloga' : f.quem === 'pac' ? 'Paciente' : f.quem === 'inc' ? 'Trecho (falante a confirmar)' : 'Anotação';
       return `${origem}: "${f.texto}"`;
     }
     function snLista(falas, max) {
@@ -3745,7 +3770,7 @@ Responda SOMENTE em JSON: {"sintese":"texto com as seções","risco":["trecho li
     }
     function snAlerta(a) {
       if (!a.risco.length) return '';
-      const nome = f => f.quem === 'nota' ? 'Anotação' : f.quem === 'pac' ? 'Paciente' : f.quem === 'psi' ? 'Dra.' : 'Trecho (falante a confirmar)';
+      const nome = f => f.quem === 'nota' ? 'Anotação' : f.quem === 'pac' ? 'Paciente' : f.quem === 'psi' ? 'Psicóloga' : 'Trecho (falante a confirmar)';
       const grupos = new Map();
       a.risco.slice(0, 24).forEach(f => { if (!grupos.has(f.tipo)) grupos.set(f.tipo, []); grupos.get(f.tipo).push(f); });
       let out = '⚠️ ATENÇÃO: possíveis indicadores de risco. Revisar e avaliar (confira quem falou na transcrição):\n';
@@ -3756,7 +3781,7 @@ Responda SOMENTE em JSON: {"sintese":"texto com as seções","risco":["trecho li
 
     function buildClinicalSynthesisFromSegments() {
       const patient = appState.patients.find(p => p.id === document.getElementById('recordPatientSelect').value);
-      const patName = patient ? patient.name.replace(' (Exemplo)', '') : 'a pessoa atendida';
+      const patName = patient ? patient.name.replace(' (Exemplo)', '') : 'o(a) paciente';
       const depth = document.getElementById('synthesisDepth').value;
       const max = depth === 'curto' ? 1 : depth === 'medio' ? 3 : 6;
       const a = analyzeSession();
@@ -3885,7 +3910,7 @@ Responda SOMENTE em JSON: {"sintese":"texto com as seções","risco":["trecho li
     function copyFaithfulTranscript() {
       const patient = appState.patients.find(p => p.id === document.getElementById('recordPatientSelect').value);
       const patName = patient ? patient.name.replace(' (Exemplo)', '') : 'Paciente';
-      const txt = transcriptSegments.map(s => `${s.speaker === 'Dra. Beatriz' ? 'Dra. Beatriz' : patName} (${formatMs(s.startSec)} - ${formatMs(s.endSec)}): ${s.text}`).join('\n');
+      const txt = transcriptSegments.map(s => `${s.speaker === 'Dra. Beatriz' ? 'Psicóloga' : patName} (${formatMs(s.startSec)} - ${formatMs(s.endSec)}): ${s.text}`).join('\n');
       navigator.clipboard?.writeText(txt);
       showToast('Transcrição fiel copiada!');
     }
@@ -3903,7 +3928,7 @@ Responda SOMENTE em JSON: {"sintese":"texto com as seções","risco":["trecho li
     function insertTranscriptIntoNotes() {
       const patient = appState.patients.find(p => p.id === document.getElementById('recordPatientSelect').value);
       const patName = patient ? patient.name.replace(' (Exemplo)', '') : 'Paciente';
-      const txt = transcriptSegments.map(s => `${s.speaker === 'Dra. Beatriz' ? 'Dra. Beatriz' : patName}: ${s.text}`).join('\n');
+      const txt = transcriptSegments.map(s => `${s.speaker === 'Dra. Beatriz' ? 'Psicóloga' : patName}: ${s.text}`).join('\n');
       const notesArea = document.getElementById('sessionNotesArea');
       notesArea.value = notesArea.value.trim()
         ? `${notesArea.value.trim()}\n\nTRANSCRIÇÃO DA SESSÃO:\n${txt}`
@@ -3927,7 +3952,7 @@ Responda SOMENTE em JSON: {"demandas":["tópicos curtos das demandas e objetivos
       aiJobs = aiJobs.filter(j => !(j.kind === 'evolucao' && j.patientId === pid)); // descarta tentativa antiga com erro
       const sintTxt = document.getElementById('sessionSynthArea').value.trim(), notTxt = snNotasProprias();
       let fonte = (sintTxt ? 'SÍNTESE VALIDADA DA SESSÃO:\n' + sintTxt + (notTxt ? '\n\nANOTAÇÕES DA PROFISSIONAL:\n' + notTxt : '') : document.getElementById('sessionNotesArea').value.trim());
-      if (!fonte) fonte = transcriptSegments.map(x => (x.speaker === 'Dra. Beatriz' ? 'Dra. Beatriz' : 'Paciente') + ': ' + x.text).join('\n');
+      if (!fonte) fonte = transcriptSegments.map(x => (x.speaker === 'Dra. Beatriz' ? 'Psicóloga' : 'Paciente') + ': ' + x.text).join('\n');
       fonte = aiMascaraNome(fonte, pid).slice(0, 60000);
       const patient = P(pid);
       aiNovoJob('evolucao', {
@@ -3941,7 +3966,7 @@ Responda SOMENTE em JSON: {"demandas":["tópicos curtos das demandas e objetivos
       const lis = v => (Array.isArray(v) ? v : [v]).filter(Boolean).map(x => '• ' + x + '\n').join('') || 'Não abordado na sessão.\n';
       const par = v => (String(v || '').trim() || 'Não abordado na sessão.') + '\n';
       let a = null; try { a = analyzeSession(job.segments, job.notas); } catch (e) {}
-      let ficha = `FICHA DE EVOLUÇÃO CLÍNICA\nPaciente: ${job.patName}\nProfissional: Dra. Beatriz Parente — ${job.crp}\nData da Sessão: ${dateBr}\nConsulta realizada: ${job.modalidade || 'Presencial'}\n\n`;
+      let ficha = `FICHA DE EVOLUÇÃO CLÍNICA\nPaciente: ${job.patName}\nProfissional: Beatriz Teixeira Parente Lima — ${job.crp}\nData da Sessão: ${dateBr}\nConsulta realizada: ${job.modalidade || 'Presencial'}\n\n`;
       if (resp.risco && String(resp.risco).trim()) ficha += `⚠️ ATENÇÃO — RISCO: ${String(resp.risco).trim()}\n\n`;
       else if (a) ficha += snAlerta(a);
       ficha += 'Demandas e objetivos em foco na sessão:\n' + lis(resp.demandas);
@@ -3977,7 +4002,7 @@ Responda SOMENTE em JSON: {"demandas":["tópicos curtos das demandas e objetivos
       const crp = appState.crp || 'CRP em registro';
       const a = analyzeSession();
 
-      let ficha = `FICHA DE EVOLUÇÃO CLÍNICA\nPaciente: ${patName}\nProfissional: Dra. Beatriz Parente — ${crp}\nData da Sessão: ${dateBr}\nConsulta realizada: ${(document.getElementById('modalidadeSel') || {}).value || 'Presencial'}\n\n`;
+      let ficha = `FICHA DE EVOLUÇÃO CLÍNICA\nPaciente: ${patName}\nProfissional: Beatriz Teixeira Parente Lima — ${crp}\nData da Sessão: ${dateBr}\nConsulta realizada: ${(document.getElementById('modalidadeSel') || {}).value || 'Presencial'}\n\n`;
       ficha += snAlerta(a);
       ficha += `1. Demandas em foco na sessão:\n`;
       ficha += a.temas.length ? a.temas.slice(0, 4).map(t => `• ${t.titulo}\n`).join('') : SN_VAZIO;
@@ -4001,7 +4026,7 @@ Responda SOMENTE em JSON: {"demandas":["tópicos curtos das demandas e objetivos
       document.getElementById('sessionEvolutionArea').value =
 `FICHA DE EVOLUÇÃO CLÍNICA
 Paciente: ${patient ? patient.name.replace(' (Exemplo)', '') : ''}
-Profissional: Dra. Beatriz Parente — ${crp}
+Profissional: Beatriz Teixeira Parente Lima — ${crp}
 Data da Sessão: ${dateBr}
 Consulta realizada: ${(document.getElementById('modalidadeSel') || {}).value || 'Presencial'}
 
@@ -4094,7 +4119,7 @@ Consulta realizada: ${(document.getElementById('modalidadeSel') || {}).value || 
     function copyScaleForClient(scaleId) {
       const s = getAllScales().find(x => x.id === scaleId);
       if (!s) return;
-      let txt = `📋 QUESTIONÁRIO DE ACOMPANHAMENTO — Dra. Beatriz Parente\nInstrumento: ${s.title}\n\n`;
+      let txt = `📋 QUESTIONÁRIO DE ACOMPANHAMENTO — Beatriz Parente\nInstrumento: ${s.title}\n\n`;
       if (s.options) {
         txt += `Opções de resposta: ${s.options.map(o => o.label).join(' | ')}\n\n`;
       }
@@ -4204,7 +4229,7 @@ Consulta realizada: ${(document.getElementById('modalidadeSel') || {}).value || 
         category,
         ageRange: 'Personalizado',
         duration: '5 min',
-        description: 'Formulário personalizado criado pela Dra. Beatriz Parente.',
+        description: 'Formulário personalizado criado pela Beatriz Parente.',
         qualitative: true,
         questions
       });
@@ -4351,7 +4376,7 @@ Documento emitido em conformidade com a Resolução CFP nº 06/2019, resguardado
 
 1. IDENTIFICAÇÃO
 Paciente: ${patientName}${cpfText}
-Psicóloga Responsável: Dra. Beatriz Parente (${crpInfo})
+Psicóloga Responsável: Beatriz Teixeira Parente Lima (${crpInfo})
 Demanda Principal: ${patient ? patient.focus : 'Saúde Mental e Regulação Emocional'}
 
 2. SÍNTESE DA EVOLUÇÃO CLÍNICA
@@ -4366,7 +4391,7 @@ Recomenda-se a continuidade do processo psicoterapêutico e acompanhamento integ
 
 1. IDENTIFICAÇÃO
 Avaliado(a): ${patientName}${cpfText}
-${lt.id}Neuropsicóloga Responsável: Dra. Beatriz Parente (${crpInfo})
+${lt.id}Neuropsicóloga Responsável: Beatriz Teixeira Parente Lima (${crpInfo})
 Solicitante / Finalidade: ${extra}
 
 2. DESCRIÇÃO DA DEMANDA
@@ -4407,7 +4432,7 @@ Coloco-me à disposição para diálogo interdisciplinar.
         plano_seguranca: `PLANO DE CUIDADO & SEGURANÇA EMOCIONAL
 
 Paciente: ${patientName}${cpfText}
-Acompanhamento: Dra. Beatriz Parente (${crpInfo})
+Acompanhamento: Beatriz Teixeira Parente Lima (${crpInfo})
 
 1. Sinais de alerta precoce na rotina:
 • 
@@ -4422,7 +4447,7 @@ Acompanhamento: Dra. Beatriz Parente (${crpInfo})
 
         contrato: `CONTRATO DE PRESTAÇÃO DE SERVIÇOS PSICOLÓGICOS E TERMO DE SIGILO (LGPD)
 
-Pelo presente instrumento, a Psicóloga Dra. Beatriz Parente (${crpInfo}) e o(a) paciente ${patientName}${cpfText} estabelecem as seguintes diretrizes:
+Pelo presente instrumento, a Psicóloga Beatriz Teixeira Parente Lima (${crpInfo}) e o(a) paciente ${patientName}${cpfText} estabelecem as seguintes diretrizes:
 
 1. DAS SESSÕES: Duração de 50 minutos, realizadas semanalmente (${extra}).
 2. FALTAS E REAGENDAMENTOS: Aviso prévio mínimo de 24 horas para cancelamento ou remarcação.
@@ -4436,6 +4461,43 @@ Pelo presente instrumento, a Psicóloga Dra. Beatriz Parente (${crpInfo}) e o(a)
 [Cidade - UF], ${todayFormatted}.
 
 Assinatura do(a) Paciente: ___________________________________________`,
+
+        termo_gravacao: `TERMO DE CONSENTIMENTO PARA GRAVAÇÃO DAS SESSÕES
+
+Eu, ${patientName}${cpfText}, declaro que fui informado(a) pela psicóloga ${NOME_COMPLETO} (${crpInfo}) sobre a possibilidade de gravação em áudio das sessões de atendimento psicológico, e que:
+
+1. FINALIDADE: a gravação, quando autorizada, serve exclusivamente para apoiar o registro no prontuário e a elaboração da evolução clínica, não sendo usada para nenhum outro fim.
+2. SIGILO: o conteúdo é protegido pelo sigilo profissional (Código de Ética Profissional do Psicólogo) e pela Lei nº 13.709/2018 (LGPD). Apenas a psicóloga tem acesso. A gravação e a transcrição automática são tratadas com medidas de proteção de dados e não são compartilhadas com terceiros para outras finalidades.
+3. GUARDA: o áudio não é mantido como arquivo após a elaboração do registro; o prontuário escrito é guardado pelo prazo mínimo de 5 anos (Res. CFP 001/2009).
+4. VOLUNTARIEDADE: a autorização é livre. Posso recusá-la ou revogá-la a qualquer momento, sem qualquer prejuízo ao meu atendimento, e a psicóloga poderá interromper a gravação sempre que eu solicitar.
+5. ONLINE: nos atendimentos por videochamada, a gravação segue as mesmas regras acima.
+
+( ) Autorizo a gravação das sessões.     ( ) Não autorizo a gravação das sessões.
+
+[Cidade - UF], ${todayFormatted}.
+
+Assinatura do(a) Paciente (ou responsável legal): ___________________________________________`,
+
+        alta: `SUMÁRIO DE ALTA / ENCERRAMENTO DO ACOMPANHAMENTO PSICOLÓGICO
+
+1. IDENTIFICAÇÃO
+Paciente: ${patientName}${cpfText}
+Psicóloga Responsável: ${NOME_COMPLETO} (${crpInfo})
+Demanda inicial: ${patient ? patient.focus : '[demanda inicial]'}
+Data do encerramento: ${patient && patient.encerramento && patient.encerramento.data ? fmtBr(patient.encerramento.data) : '[data]'}
+Motivo do encerramento: ${patient && patient.encerramento && patient.encerramento.motivo ? patient.encerramento.motivo : '[alta, abandono, mudança, encaminhamento…]'}
+
+2. SÍNTESE DO PROCESSO
+${recentEvolutions}${scalesSummary}
+
+3. OBJETIVOS TERAPÊUTICOS
+${patient && Array.isArray(patient.metas) && patient.metas.length ? patient.metas.map(m => '• ' + m.texto + ' (' + m.status + ')').join('\n') : '[objetivos trabalhados e resultados]'}
+
+4. ENCAMINHAMENTOS E ORIENTAÇÕES
+${patient && patient.encerramento && patient.encerramento.encaminhamento ? 'Encaminhado(a) para: ' + patient.encerramento.encaminhamento : '[encaminhamentos, se houver]'}
+Orientações de continuidade do cuidado: [registrar]. Fica aberta a possibilidade de retomada do acompanhamento, se necessário.
+
+[Cidade - UF], ${todayFormatted}.`,
 
         recibo: `RECIBO DE ATENDIMENTO PSICOLÓGICO
 
@@ -4515,7 +4577,7 @@ Para maior clareza, firmo o presente recibo.
 • Valor: ${formatBRL(item.amount)}
 • Forma/Chave: ${item.method} — ${chargeKey}
 
-Qualquer dúvida, estou à disposição. — Dra. Beatriz Parente`;
+Qualquer dúvida, estou à disposição. — Beatriz Parente`;
       navigator.clipboard?.writeText(msg);
       showToast('Mensagem de cobrança copiada!');
     }
@@ -4719,11 +4781,11 @@ Qualquer dúvida, estou à disposição. — Dra. Beatriz Parente`;
 
     function openPublicBioPreview() {
       const m = appState.marketing;
-      document.getElementById('scaleModalTitle').textContent = 'Cartão Profissional — Dra. Beatriz Parente';
+      document.getElementById('scaleModalTitle').textContent = 'Cartão Profissional — Beatriz Parente';
       document.getElementById('scaleModalBody').innerHTML = `
         <div style="text-align:center; padding:14px; background:#F4F7FA; border-radius:14px; border:1px solid var(--border);">
           <img src="${snEsc(appState.avatar || DEFAULT_AVATAR)}" style="width:76px; height:76px; border-radius:50%; border:2px solid var(--bordo); object-fit:cover;" />
-          <h3 class="serif" style="font-size:1.6rem; color:var(--bordo); margin-top:8px;">Dra. Beatriz Parente</h3>
+          <h3 class="serif" style="font-size:1.6rem; color:var(--bordo); margin-top:8px;">Beatriz Parente</h3>
           <div style="font-size:0.84rem; color:var(--text-muted);">${snEsc(m.headline || 'Psicologia Clínica')} ${appState.crp ? '• ' + snEsc(appState.crp) : ''}</div>
           <p style="font-size:0.88rem; margin:14px 0; line-height:1.6;">${snEsc(m.welcomeMsg || '')}</p>
           <div style="display:flex; flex-direction:column; gap:8px; max-width:340px; margin:0 auto;">
@@ -4834,7 +4896,7 @@ Qualquer dúvida, estou à disposição. — Dra. Beatriz Parente`;
         draft += `SLIDE 3: ${item.points[1]}\n`;
         draft += `SLIDE 4: ${item.points[2]}\n`;
         draft += `SLIDE 5 (Fechamento): ${item.cta}\n\n`;
-        draft += `LEGENDA:\n${item.hook}\n\n${item.points.map(p => '• ' + p).join('\n')}\n\n${item.cta}\n\nDra. Beatriz Parente • Psicologia Clínica ${appState.crp ? '(' + appState.crp + ')' : ''}\n#PsicologiaClinica #SaudeMental #Autocuidado`;
+        draft += `LEGENDA:\n${item.hook}\n\n${item.points.map(p => '• ' + p).join('\n')}\n\n${item.cta}\n\nBeatriz Parente • Psicologia Clínica ${appState.crp ? '(' + appState.crp + ')' : ''}\n#PsicologiaClinica #SaudeMental #Autocuidado`;
       } else if (format === 'reels') {
         draft = `ROTEIRO DE REELS (30–45s) — ${item.title.toUpperCase()}\n\n`;
         draft += `[0–5s • Gancho visual e fala]: "${item.hook}"\n`;
@@ -4848,7 +4910,7 @@ Qualquer dúvida, estou à disposição. — Dra. Beatriz Parente`;
         draft += `STORY 2 (Texto): ${item.points[0]} ${item.points[1]}\n`;
         draft += `STORY 3 (Caixinha / Reflexão): ${item.points[2]} — ${item.cta}`;
       } else {
-        draft = `${item.hook}\n\n${item.points.join('\n\n')}\n\n${item.cta}\n\nDra. Beatriz Parente • Psicologia Clínica ${appState.crp ? '(' + appState.crp + ')' : ''}\n#PsicologiaClinica #SaudeEmocional #Psicoterapia`;
+        draft = `${item.hook}\n\n${item.points.join('\n\n')}\n\n${item.cta}\n\nBeatriz Parente • Psicologia Clínica ${appState.crp ? '(' + appState.crp + ')' : ''}\n#PsicologiaClinica #SaudeEmocional #Psicoterapia`;
       }
 
       document.getElementById('mktPostDraft').value = draft;
@@ -4922,7 +4984,7 @@ Qualquer dúvida, estou à disposição. — Dra. Beatriz Parente`;
       const scripts = [
         'Olá! Tudo bem? Os atendimentos têm duração de 50 minutos, nas modalidades online ou presencial, com total sigilo profissional. Posso te passar os horários disponíveis desta semana?',
         'Na primeira sessão realizamos uma escuta inicial para compreender sua demanda, alinhar objetivos terapêuticos e combinar a frequência dos encontros. Caso queira reservar um horário, me avise qual turno prefere.',
-        'Olá! Passando para desejar uma boa semana e lembrar que, caso sinta necessidade de retomar seu espaço de escuta e cuidado terapêutico, sigo à disposição. Com carinho, Dra. Beatriz Parente.'
+        'Olá! Passando para desejar uma boa semana e lembrar que, caso sinta necessidade de retomar seu espaço de escuta e cuidado terapêutico, sigo à disposição. Com carinho, Beatriz Parente.'
       ];
       navigator.clipboard?.writeText(scripts[idx] || '');
       showToast('Script copiado!');
@@ -4948,10 +5010,10 @@ Qualquer dúvida, estou à disposição. — Dra. Beatriz Parente`;
     let ficha = { pid: null, tab: 'dados' };
 
     function ensurePatient(p) {
-      ['consent', 'plano', 'emergencia', 'responsavel', 'encerramento'].forEach(k => { if (!p[k] || typeof p[k] !== 'object') p[k] = {}; });
+      ['consent', 'plano', 'emergencia', 'responsavel', 'encerramento', 'terapeutico'].forEach(k => { if (!p[k] || typeof p[k] !== 'object') p[k] = {}; });
       if (!p.avaliacao || typeof p.avaliacao !== 'object') p.avaliacao = {};
       if (!p.avaliacao.etapas || typeof p.avaliacao.etapas !== 'object') p.avaliacao.etapas = {};
-      ['risco', 'testes', 'docs', 'sessions', 'scaleResults'].forEach(k => { if (!Array.isArray(p[k])) p[k] = []; });
+      ['risco', 'testes', 'docs', 'sessions', 'scaleResults', 'metas', 'tarefas'].forEach(k => { if (!Array.isArray(p[k])) p[k] = []; });
       if (!p.status) p.status = 'ativo';
       return p;
     }
@@ -4995,8 +5057,150 @@ Qualquer dúvida, estou à disposição. — Dra. Beatriz Parente`;
       if (!patient) { el.innerHTML = ''; return; }
       const p = P(patient.id);
       let h = patientBadges(p).replace(/^<div[^>]*>|<\/div>$/g, '');
-      if (!p.consent.gravacao) h += ' <span class="badge badge-gold">Sem consentimento de gravação registrado</span>';
+      const ab = p.tarefas.filter(t => !t.feita).length;
+      if (ab) h += ` <span class="badge badge-sage" style="cursor:pointer;" onclick="openFicha('${p.id}','plano')">📌 ${ab} combinado${ab > 1 ? 's' : ''} em aberto</span>`;
       el.innerHTML = h;
+    }
+
+    // =========================================================================
+    // TELA "HOJE", LINHA DO TEMPO, PLANO & COMBINADOS
+    // =========================================================================
+    function diasEntre(a, b) { return Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 86400000); }
+    function waLink(phone, msg) {
+      const d = String(phone || '').replace(/\D/g, '');
+      const n = d && d.length <= 11 ? '55' + d : d;
+      return n ? 'https://wa.me/' + n + '?text=' + encodeURIComponent(msg) : '';
+    }
+    function hojeDados() {
+      const agora = new Date(), hhmm = String(agora.getHours()).padStart(2, '0') + ':' + String(agora.getMinutes()).padStart(2, '0');
+      const ativos = appState.patients.map(ensurePatient).filter(p => p.status !== 'encerrado');
+      const nome = id => { const p = appState.patients.find(x => x.id === id); return p ? p.name.replace(' (Exemplo)', '') : 'Paciente'; };
+      const apps = appState.appointments;
+      const hoje = apps.filter(a => a.date === todayIso && a.status !== 'cancelado').sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+      const pend = apps.filter(a => {
+        if (a.status === 'faltou' || a.status === 'cancelado') return false;
+        if (a.date > todayIso || (a.date === todayIso && !(a.status === 'realizado' || (a.time || '99:99') <= hhmm))) return false;
+        if (diasEntre(a.date, todayIso) > 30) return false;
+        const p = appState.patients.find(x => x.id === a.patientId);
+        return p && !p.sessions.some(s => s.date === a.date);
+      }).sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
+      const abertas = appState.finances.filter(f => f.status !== 'Pago');
+      const riscos = ativos.map(p => ({ p, r: lastRisk(p) })).filter(x => x.r && (x.r.nivel === 'Alto' || x.r.nivel === 'Moderado') && diasEntre(x.r.date || todayIso, todayIso) <= 45);
+      const sumidos = [];
+      ativos.forEach(p => {
+        const passadas = apps.filter(a => a.patientId === p.id && a.date <= todayIso && a.status !== 'cancelado').sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
+        const futuro = apps.some(a => a.patientId === p.id && (a.date > todayIso || (a.date === todayIso && a.status !== 'faltou' && a.status !== 'cancelado' && a.status !== 'realizado')));
+        const datas = [...p.sessions.map(s => s.date), ...passadas.filter(a => a.status === 'realizado').map(a => a.date)].filter(Boolean).sort();
+        const ultima = datas[datas.length - 1];
+        const faltas = passadas.slice(0, 2).filter(a => a.status === 'faltou').length;
+        if (faltas === 2 && !futuro) sumidos.push({ p, motivo: 'faltou às 2 últimas sessões e não tem novo horário' });
+        else if (ultima && !futuro && diasEntre(ultima, todayIso) >= 21) sumidos.push({ p, motivo: 'sem sessão há ' + diasEntre(ultima, todayIso) + ' dias e sem horário marcado' });
+      });
+      return { hoje, pend, abertas, riscos, sumidos, nome, ativos };
+    }
+    function renderHoje() {
+      const box = document.getElementById('hojeCard');
+      if (!box) return;
+      const d = hojeDados();
+      const bloco = (titulo, corpo) => `<div style="margin-bottom:12px;"><div style="font-weight:700; font-size:0.82rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:.03em; margin-bottom:6px;">${titulo}</div>${corpo}</div>`;
+      const linha = (txt, btns) => `<div class="list-item" style="padding:8px 12px; margin-bottom:6px;"><div style="font-size:0.88rem;">${txt}</div><div style="display:flex; gap:6px; flex-wrap:wrap;">${btns || ''}</div></div>`;
+      let h = '<h3 class="serif" style="color:var(--bordo); margin-bottom:10px;">📌 Hoje</h3>';
+      const stLabel = { realizado: 'realizada', faltou: 'faltou' };
+      h += bloco('Sessões de hoje', d.hoje.length ? d.hoje.map(a => {
+        const p = appState.patients.find(x => x.id === a.patientId);
+        const ab = p ? ensurePatient(p).tarefas.filter(t => !t.feita) : [];
+        const meta = p ? p.metas.filter(m => m.status === 'em andamento').length : 0;
+        return linha(`<strong>${snEsc(a.time)}</strong> • ${snEsc(d.nome(a.patientId))} <span class="badge badge-sage">${snEsc(a.mode || '')}</span>${stLabel[a.status] ? ' <span class="badge badge-gold">' + stLabel[a.status] + '</span>' : ''}${ab.length ? `<div style="font-size:0.78rem; color:var(--text-muted); margin-top:3px;">📌 Retomar: ${ab.slice(0, 3).map(t => snEsc(t.texto)).join(' • ')}</div>` : ''}${meta ? `<div style="font-size:0.78rem; color:var(--text-muted);">🎯 ${meta} meta${meta > 1 ? 's' : ''} em andamento</div>` : ''}`,
+          `<button class="btn btn-sm btn-primary" onclick="openSessionForPatient('${a.patientId}')">Atender</button><button class="btn btn-sm btn-outline" onclick="openFicha('${a.patientId}','linha')">📁 Ficha</button>`);
+      }).join('') : '<p style="color:var(--text-muted); font-size:0.86rem;">Nenhuma sessão marcada para hoje.</p>');
+      if (d.pend.length) h += bloco('⏳ Evolução pendente (sessão feita, sem registro no prontuário)', d.pend.slice(0, 6).map(a =>
+        linha(`${snEsc(d.nome(a.patientId))} • ${snEsc(fmtBr(a.date))} às ${snEsc(a.time)}`, `<button class="btn btn-sm btn-primary" onclick="registrarEvolucaoPendente('${a.patientId}','${a.date}')">Registrar</button><button class="btn btn-sm btn-outline" onclick="setAppStatus('${a.id}','faltou');">Foi falta</button>`)).join('') + (d.pend.length > 6 ? `<p style="font-size:0.78rem; color:var(--text-muted);">e mais ${d.pend.length - 6}…</p>` : ''));
+      if (d.riscos.length) h += bloco('⚠️ Atenção ao risco (últimos 45 dias)', d.riscos.map(x =>
+        linha(`${snEsc(x.p.name.replace(' (Exemplo)', ''))} • risco <strong>${snEsc(x.r.nivel.toLowerCase())}</strong> em ${snEsc(fmtBr(x.r.date))}`, `<button class="btn btn-sm btn-outline" onclick="openFicha('${x.p.id}','seguranca')">Ver segurança</button>`)).join(''));
+      if (d.sumidos.length) h += bloco('💬 Sem retorno', d.sumidos.map(x => {
+        const nm = x.p.name.replace(' (Exemplo)', '').split(' ')[0];
+        const msg = `Olá, ${nm}! Tudo bem? Passando para saber como você está e lembrar que seu espaço de escuta continua aberto. Se quiser retomar, é só me dizer o melhor horário. 💙`;
+        const lk = waLink(x.p.phone, msg);
+        return linha(`${snEsc(x.p.name.replace(' (Exemplo)', ''))} • ${snEsc(x.motivo)}`, (lk ? `<a class="btn btn-sm btn-sage" href="${lk}" target="_blank" rel="noopener">📲 Retomada</a>` : `<button class="btn btn-sm btn-sage" onclick="navigator.clipboard&&navigator.clipboard.writeText(decodeURIComponent('${encodeURIComponent(msg)}'));showToast('Mensagem copiada.')">Copiar mensagem</button>`) + `<button class="btn btn-sm btn-outline" onclick="openFicha('${x.p.id}','registro')">Encerrar?</button>`);
+      }).join(''));
+      if (d.abertas.length) {
+        const tot = d.abertas.reduce((s, f) => s + Number(f.amount || 0), 0);
+        h += bloco('💰 Cobranças em aberto', linha(`${d.abertas.length} lançamento${d.abertas.length > 1 ? 's' : ''} pendente${d.abertas.length > 1 ? 's' : ''} • <strong>${formatBRL(tot)}</strong>`, `<button class="btn btn-sm btn-outline" onclick="switchTab('financeiro')">Abrir Finanças</button>`));
+      }
+      if (!d.hoje.length && !d.pend.length && !d.riscos.length && !d.sumidos.length && !d.abertas.length) h += '<p style="color:var(--sage); font-weight:600; font-size:0.88rem;">✓ Tudo em dia.</p>';
+      box.innerHTML = h;
+    }
+    function registrarEvolucaoPendente(pid, data) {
+      openSessionForPatient(pid);
+      const di = document.getElementById('sessionDateInput');
+      if (di) { di.value = data; di.dispatchEvent(new Event('change')); }
+    }
+    function abrirDocumento(tipo, pid) {
+      collectFicha(); saveState();
+      document.getElementById('fichaModal').classList.remove('open');
+      switchTab('documentos');
+      document.getElementById('docTemplateSelect').value = tipo;
+      document.getElementById('docPatientSelect').value = pid;
+      loadDocumentTemplate();
+    }
+
+    // ---------- linha do tempo ----------
+    function fichaLinha(p) {
+      const ev = [];
+      p.sessions.forEach(s => ev.push({ d: s.date, i: '📝', t: 'Evolução registrada', x: s.auto ? 'rascunho automático revisado' : '' }));
+      p.scaleResults.forEach(r => ev.push({ d: r.date, i: '📋', t: r.scaleTitle.replace(' (Respondido pelo Paciente)', ''), x: String(r.summary || '').split('\n')[0] }));
+      p.testes.forEach(t => ev.push({ d: t.date, i: '🧠', t: 'Teste: ' + t.instrumento, x: t.percentil !== '' ? 'percentil ' + t.percentil : '' }));
+      p.risco.forEach(r => ev.push({ d: r.date, i: r.nivel === 'Alto' || r.nivel === 'Moderado' ? '⚠️' : '🛡️', t: 'Avaliação de risco: ' + r.nivel, x: r.conduta || '' }));
+      p.docs.forEach(x => ev.push({ d: x.date, i: '🖨️', t: 'Documento emitido: ' + x.tipo, x: '' }));
+      p.metas.forEach(m => { ev.push({ d: m.criada, i: '🎯', t: 'Meta definida: ' + m.texto, x: '' }); if (m.status === 'alcançada' && m.fim) ev.push({ d: m.fim, i: '✅', t: 'Meta alcançada: ' + m.texto, x: '' }); });
+      p.tarefas.forEach(t => { if (t.feita && t.fim) ev.push({ d: t.fim, i: '✔️', t: 'Combinado cumprido: ' + t.texto, x: '' }); });
+      appState.appointments.filter(a => a.patientId === p.id && a.status === 'faltou').forEach(a => ev.push({ d: a.date, i: '🚫', t: 'Faltou à sessão', x: '' }));
+      if (p.status === 'encerrado' && p.encerramento.data) ev.push({ d: p.encerramento.data, i: '🏁', t: 'Acompanhamento encerrado', x: p.encerramento.motivo || '' });
+      ev.sort((a, b) => (b.d || '').localeCompare(a.d || ''));
+      const resumo = `${p.sessions.length} evolução(ões) • ${p.scaleResults.length + p.testes.length} instrumento(s) • ${p.metas.filter(m => m.status === 'alcançada').length}/${p.metas.length} meta(s) alcançada(s)`;
+      return `
+      <div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:10px;">
+        <div style="font-size:0.84rem; color:var(--text-muted);">${resumo}</div>
+        <button type="button" class="btn btn-sm btn-outline" onclick="fichaTab('avaliacao')">📈 Ver gráfico das escalas</button>
+      </div>
+      ${ev.length ? ev.map(e => `<div class="list-item" style="padding:8px 12px; margin-bottom:6px; align-items:flex-start;"><div style="font-size:1.1rem;">${e.i}</div><div style="flex:1;"><div style="font-size:0.78rem; color:var(--text-muted);">${snEsc(fmtBr(e.d))}</div><div style="font-size:0.88rem; font-weight:600;">${snEsc(e.t)}</div>${e.x ? `<div style="font-size:0.8rem; color:var(--text-muted);">${snEsc(String(e.x).slice(0, 160))}</div>` : ''}</div></div>`).join('') : '<p style="color:var(--text-muted); font-size:0.86rem;">Ainda não há eventos registrados para este paciente.</p>'}`;
+    }
+
+    // ---------- plano terapêutico e combinados ----------
+    function fichaPlano(p) {
+      const st = ['em andamento', 'alcançada', 'pausada'];
+      return `
+      <h4 style="color:var(--bordo); margin-bottom:8px;">Plano terapêutico</h4>
+      ${fcText(p, 'terapeutico.formulacao', 'Formulação do caso / hipótese clínica (sua, para revisão)', 'Hipóteses a investigar, fatores que mantêm o problema, recursos do paciente…')}
+      <div class="grid-2" style="gap:10px;">
+        ${fcInput(p, 'terapeutico.abordagem', 'Abordagem / técnicas previstas')}
+        ${fcInput(p, 'terapeutico.frequencia', 'Frequência prevista (ex.: semanal)')}
+        ${fcInput(p, 'terapeutico.revisao', 'Próxima revisão do plano', 'date')}
+      </div>
+      <h4 style="color:var(--bordo); margin:14px 0 8px;">🎯 Objetivos e metas</h4>
+      <div style="display:flex; gap:6px; margin-bottom:8px;"><input type="text" id="metaNova" placeholder="Ex.: reduzir crises de ansiedade no trabalho" onkeydown="if(event.key==='Enter'){event.preventDefault();addMeta();}" /><button type="button" class="btn btn-sm btn-primary" onclick="addMeta()">＋ Meta</button></div>
+      ${p.metas.length ? p.metas.map(m => `<div class="list-item" style="padding:8px 12px; margin-bottom:6px;"><div style="flex:1; font-size:0.88rem;${m.status === 'alcançada' ? ' text-decoration:line-through; color:var(--text-muted);' : ''}">${snEsc(m.texto)}<div style="font-size:0.72rem; color:var(--text-muted);">desde ${snEsc(fmtBr(m.criada))}</div></div><select style="width:auto; padding:5px 8px; font-size:0.78rem;" onchange="setMeta('${m.id}', this.value)">${st.map(o => `<option ${o === m.status ? 'selected' : ''}>${o}</option>`).join('')}</select><button type="button" class="btn btn-sm btn-outline" onclick="delMeta('${m.id}')">✕</button></div>`).join('') : '<p style="color:var(--text-muted); font-size:0.84rem;">Nenhuma meta cadastrada.</p>'}
+      <h4 style="color:var(--bordo); margin:14px 0 8px;">📌 Combinados e tarefas entre as sessões</h4>
+      <div style="display:flex; gap:6px; margin-bottom:8px;"><input type="text" id="tarefaNova" placeholder="Ex.: registrar pensamentos automáticos 3x na semana" onkeydown="if(event.key==='Enter'){event.preventDefault();addTarefa();}" /><button type="button" class="btn btn-sm btn-primary" onclick="addTarefa()">＋ Combinado</button></div>
+      ${p.tarefas.length ? p.tarefas.map(t => `<div class="list-item" style="padding:8px 12px; margin-bottom:6px;"><label style="flex:1; display:flex; gap:8px; align-items:center; cursor:pointer; font-size:0.88rem;${t.feita ? ' text-decoration:line-through; color:var(--text-muted);' : ''}"><input type="checkbox" style="width:auto;" ${t.feita ? 'checked' : ''} onchange="toggleTarefa('${t.id}')" /> ${snEsc(t.texto)}<span style="font-size:0.72rem; color:var(--text-muted);">(${snEsc(fmtBr(t.date))})</span></label><button type="button" class="btn btn-sm btn-outline" onclick="delTarefa('${t.id}')">✕</button></div>`).join('') : '<p style="color:var(--text-muted); font-size:0.84rem;">Nenhum combinado registrado.</p>'}
+      <button type="button" class="btn btn-primary" style="margin-top:10px;" onclick="saveFicha()">💾 Salvar</button>`;
+    }
+    function planoMut(fn) { const p = P(ficha.pid); if (!p) return; collectFicha(); fn(p); saveState(); renderFicha(); }
+    function addMeta() { const v = (document.getElementById('metaNova') || {}).value; if (!v || !v.trim()) return; planoMut(p => p.metas.push({ id: 'm_' + Date.now(), texto: v.trim(), status: 'em andamento', criada: todayIso })); }
+    function setMeta(id, st) { planoMut(p => { const m = p.metas.find(x => x.id === id); if (m) { m.status = st; m.fim = st === 'alcançada' ? todayIso : ''; } }); }
+    function delMeta(id) { planoMut(p => { p.metas = p.metas.filter(x => x.id !== id); }); }
+    function addTarefa() { const v = (document.getElementById('tarefaNova') || {}).value; if (!v || !v.trim()) return; planoMut(p => p.tarefas.unshift({ id: 't_' + Date.now(), texto: v.trim(), date: todayIso, feita: false })); }
+    function toggleTarefa(id) { planoMut(p => { const t = p.tarefas.find(x => x.id === id); if (t) { t.feita = !t.feita; t.fim = t.feita ? todayIso : ''; } }); }
+    function delTarefa(id) { planoMut(p => { p.tarefas = p.tarefas.filter(x => x.id !== id); }); }
+    function addTarefaRapida() {
+      const inp = document.getElementById('quickTaskInput'), pid = document.getElementById('recordPatientSelect').value;
+      const p = P(pid);
+      if (!p) return showToast('Selecione um paciente primeiro.');
+      if (!inp.value.trim()) return;
+      p.tarefas.unshift({ id: 't_' + Date.now(), texto: inp.value.trim(), date: todayIso, feita: false });
+      inp.value = '';
+      saveState();
+      showToast('Combinado guardado. Ele aparece em "Hoje" no dia da próxima sessão.');
     }
 
     // ---------- janela ----------
@@ -5065,10 +5269,10 @@ Qualquer dúvida, estou à disposição. — Dra. Beatriz Parente`;
       const p = P(ficha.pid);
       if (!p) return;
       document.getElementById('fichaTitle').textContent = '📁 ' + p.name.replace(' (Exemplo)', '');
-      const tabs = [['dados', 'Dados clínicos'], ['seguranca', 'Segurança'], ['avaliacao', 'Avaliação neuropsicológica'], ['registro', 'Registro & consentimentos']];
+      const tabs = [['linha', 'Linha do tempo'], ['dados', 'Dados clínicos'], ['plano', 'Plano & combinados'], ['seguranca', 'Segurança'], ['avaliacao', 'Avaliação neuropsicológica'], ['registro', 'Registro & consentimentos']];
       document.getElementById('fichaTabs').innerHTML = tabs.map(([k, t]) =>
         `<button type="button" class="sub-tab-btn ${ficha.tab === k ? 'active' : ''}" onclick="fichaTab('${k}')">${t}</button>`).join('');
-      const render = { dados: fichaDados, seguranca: fichaSeguranca, avaliacao: fichaAvaliacao, registro: fichaRegistro }[ficha.tab];
+      const render = { linha: fichaLinha, dados: fichaDados, plano: fichaPlano, seguranca: fichaSeguranca, avaliacao: fichaAvaliacao, registro: fichaRegistro }[ficha.tab];
       document.getElementById('fichaBody').innerHTML = render(p);
       if (ficha.tab === 'avaliacao') renderFichaChart();
     }
@@ -5316,6 +5520,11 @@ Qualquer dúvida, estou à disposição. — Dra. Beatriz Parente`;
         ${fcInput(p, 'encerramento.encaminhamento', 'Encaminhado(a) para')}
       </div>
       <div style="background:#F4F7FA; border-radius:10px; padding:10px 12px; font-size:0.8rem; margin-bottom:12px;">O registro documental deve ser guardado por no mínimo 5 anos (Res. CFP 001/2009). Em vez de excluir o paciente, marque como <strong>Encerrado</strong>.</div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
+        <button type="button" class="btn btn-sm btn-outline" onclick="abrirDocumento('termo_gravacao','${p.id}')">🖨️ Termo de gravação (imprimir)</button>
+        <button type="button" class="btn btn-sm btn-outline" onclick="abrirDocumento('contrato','${p.id}')">🖨️ Contrato terapêutico</button>
+        <button type="button" class="btn btn-sm btn-outline" onclick="abrirDocumento('alta','${p.id}')">🖨️ Sumário de alta</button>
+      </div>
       <h4 style="color:var(--bordo); margin:14px 0 8px;">Documentos emitidos</h4>
       ${docs.length ? docs.map(d => `<div class="list-item" style="padding:8px 12px;"><div><strong>${snEsc(d.tipo)}</strong> <span style="font-size:0.78rem; color:var(--text-muted);">${snEsc(fmtBr(d.date))} • Finalidade: ${snEsc(d.finalidade)} • Destinatário: ${snEsc(d.destinatario)}${d.numero ? ' • Nº ' + snEsc(d.numero) : ''}</span></div></div>`).join('') : '<p style="color:var(--text-muted); font-size:0.84rem;">Nenhum documento emitido por aqui ainda. Ao imprimir um documento, ele é registrado automaticamente.</p>'}
       <button type="button" class="btn btn-primary" style="margin-top:10px;" onclick="saveFicha()">💾 Salvar</button>`;
@@ -5354,7 +5563,7 @@ Qualquer dúvida, estou à disposição. — Dra. Beatriz Parente`;
       const nome = pat ? pat.name.replace(' (Exemplo)', '') : 'Paciente';
       const cpf = pat && pat.cpf ? ` (CPF: ${pat.cpf})` : '';
       const crp = appState.crp || 'CRP 11/13828';
-      const txt = `RECIBO DE ATENDIMENTO PSICOLÓGICO Nº ${f.receiptNo}\n\nRecebi de ${nome}${cpf} a importância de ${formatBRL(f.amount)}, referente a ${f.note || 'sessão de psicoterapia clínica individual'}, com data de ${fmtBr(f.date)}, paga por ${f.method}.\n\nPara maior clareza, firmo o presente recibo.\n\n[Cidade - UF], ${new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' })}.\n\nDra. Beatriz Parente\nPsicóloga • ${crp}`;
+      const txt = `RECIBO DE ATENDIMENTO PSICOLÓGICO Nº ${f.receiptNo}\n\nRecebi de ${nome}${cpf} a importância de ${formatBRL(f.amount)}, referente a ${f.note || 'sessão de psicoterapia clínica individual'}, com data de ${fmtBr(f.date)}, paga por ${f.method}.\n\nPara maior clareza, firmo o presente recibo.\n\n[Cidade - UF], ${new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' })}.`;
       saveState();
       if (pat) logDocument(pat.id, 'Recibo', 'Comprovante de pagamento', nome, f.receiptNo);
       triggerCleanPrint('Recibo ' + f.receiptNo, txt);
@@ -5532,11 +5741,7 @@ Qualquer dúvida, estou à disposição. — Dra. Beatriz Parente`;
       const tipo = sel.options[sel.selectedIndex].text;
       const pid = document.getElementById('docPatientSelect').value;
       if (pid) {
-        const fin = prompt('Finalidade do documento (ficará registrada no prontuário):', 'A pedido do(a) paciente');
-        if (fin === null) return;
-        const dest = prompt('Destinatário:', 'Paciente / interessado');
-        if (dest === null) return;
-        logDocument(pid, tipo, fin.trim(), dest.trim());
+        logDocument(pid, tipo, 'A pedido do(a) paciente', 'Paciente / interessado');
       }
       triggerCleanPrint(tipo, document.getElementById('docEditorArea').value);
     }
@@ -5714,9 +5919,14 @@ Qualquer dúvida, estou à disposição. — Dra. Beatriz Parente`;
     }
 
     // --- IMPRESSÃO & BACKUP ---
+    const NOME_COMPLETO = 'Beatriz Teixeira Parente Lima';
     function triggerCleanPrint(title, body) {
-      document.getElementById('a4CrpText').textContent = appState.crp || 'CRP 11/13828';
-      document.getElementById('a4FooterCrp').textContent = appState.crp ? 'Neuropsicóloga • ' + appState.crp : 'Neuropsicóloga • CRP 11/13828';
+      const crp = appState.crp || 'CRP 11/13828';
+      const neuro = /laudo\s+neuropsic/i.test(title) || /^\s*LAUDO NEUROPSIC/i.test(body || '');
+      document.getElementById('a4CrpText').textContent = crp;
+      document.getElementById('a4SpecLine').textContent = (neuro ? 'Neuropsicologia' : 'Psicologia Clínica') + ' • @psicologabeatrizparente';
+      document.getElementById('a4FooterName').textContent = NOME_COMPLETO;
+      document.getElementById('a4FooterCrp').textContent = (neuro ? 'Neuropsicóloga' : 'Psicóloga') + ' • ' + crp;
       document.getElementById('a4DocCategory').textContent = title;
       document.getElementById('a4DateText').textContent = new Date().toLocaleDateString('pt-BR');
       document.getElementById('a4BodyContent').textContent = body;
@@ -5877,6 +6087,7 @@ Qualquer dúvida, estou à disposição. — Dra. Beatriz Parente`;
       renderPatients();
       renderPatientHistory();
       renderFinance();
+      try { renderHoje(); } catch (e) { console.warn(e); }
       renderBackupBanner();
       renderDriveBanner();
       renderDriveStatus();
@@ -5978,7 +6189,7 @@ Qualquer dúvida, estou à disposição. — Dra. Beatriz Parente`;
       const pat = appState.patients.find(p => p.id === app.patientId);
       const patName = pat ? pat.name.replace(' (Exemplo)', '') : 'Paciente';
       const dateBr = app.date ? app.date.split('-').reverse().join('/') : '';
-      const msg = `Olá, ${patName}! ✨\nPassando para confirmar seu atendimento psicológico com a *Dra. Beatriz Parente*:\n\n📅 *Data:* ${dateBr}\n⏰ *Horário:* ${app.time}\n📍 *Modalidade:* ${app.mode}\n\nPor favor, responda esta mensagem para confirmar sua presença. Qualquer imprevisto, avise com antecedência.`;
+      const msg = `Olá, ${patName}! ✨\nPassando para confirmar seu atendimento psicológico com *Beatriz Parente*:\n\n📅 *Data:* ${dateBr}\n⏰ *Horário:* ${app.time}\n📍 *Modalidade:* ${app.mode}\n\nPor favor, responda esta mensagem para confirmar sua presença. Qualquer imprevisto, avise com antecedência.`;
       if (!pat || !pat.phone) {
         showToast('Paciente sem WhatsApp cadastrado — abrindo lista de contatos.');
       }
@@ -5992,7 +6203,7 @@ Qualquer dúvida, estou à disposição. — Dra. Beatriz Parente`;
       const patName = pat ? pat.name.replace(' (Exemplo)', '') : 'Paciente';
       const chargeKey = pat?.billingKey || appState.autoBilling?.key || '[Informar chave Pix]';
       const dateBr = item.date ? item.date.split('-').reverse().join('/') : '';
-      const msg = `Olá, ${patName}! ✨\nSegue o lembrete referente ao atendimento psicológico do dia *${dateBr}*:\n\n💰 *Valor:* ${formatBRL(item.amount)}\n💳 *Forma:* ${item.method}\n🔑 *Chave / Dados:* ${chargeKey}\n\nAssim que realizar, se puder, me envie o comprovante por aqui. Obrigada! — *Dra. Beatriz Parente*`;
+      const msg = `Olá, ${patName}! ✨\nSegue o lembrete referente ao atendimento psicológico do dia *${dateBr}*:\n\n💰 *Valor:* ${formatBRL(item.amount)}\n💳 *Forma:* ${item.method}\n🔑 *Chave / Dados:* ${chargeKey}\n\nAssim que realizar, se puder, me envie o comprovante por aqui. Obrigada! — *Beatriz Parente*`;
       openWhatsappWithMessage(pat?.phone, msg);
     }
 
@@ -6258,7 +6469,7 @@ Qualquer dúvida, estou à disposição. — Dra. Beatriz Parente`;
       setupVoiceSupport();
       renderGeminiCard();
       geminiAplicaLink();
-      try { const g = document.getElementById('aiGlossario'); if (g) g.value = appState.aiGlossario === undefined ? 'Sintropia' : appState.aiGlossario; } catch (e) {}
+      try { const g = document.getElementById('aiGlossario'); if (g) g.value = appState.aiGlossario === 'Sintropia' ? '' : (appState.aiGlossario || ''); } catch (e) {}
       renderAiTray();
       try { const pz = localStorage.getItem('consultorio_pausa'); const sel = document.getElementById('pauseSelect'); if (pz && sel) sel.value = pz; } catch (e) {}
       preloadGis();
