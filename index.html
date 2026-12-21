@@ -1301,7 +1301,7 @@
             <textarea id="aiGlossario" rows="2" onchange="aiSalvaGlossario()" placeholder="Ex.: nome de um medicamento, de um teste ou de uma técnica. Pode deixar em branco." style="margin-top:4px;"></textarea>
           </label>
           <div id="geminiStatus" style="font-size:0.84rem; margin-top:8px; line-height:1.5;"></div>
-          <p style="font-size:0.76rem; color:var(--text-muted); margin-top:8px; line-height:1.5;">A chave fica só neste aparelho e <strong>não entra nos backups nem no Drive</strong>: em cada aparelho, cole a chave uma vez.</p>
+          <p style="font-size:0.76rem; color:var(--text-muted); margin-top:8px; line-height:1.5;">A chave fica só neste aparelho e <strong>não entra nos arquivos de backup</strong>. Ela vai junto no envio para o Drive: no outro aparelho, basta tocar em <strong>Buscar do Drive</strong> e a chave já vem pronta.</p>
         </div>
 
 
@@ -5845,7 +5845,9 @@ Qualquer dúvida, estou à disposição. — Beatriz Parente`;
           if (!confirm(`O Drive tem uma versão salva em ${fmtDateTime(remote.modifiedTime)} que este aparelho ainda não conhece (talvez enviada de outro aparelho).\n\nEnviar agora SUBSTITUI essa versão. Para ver a do Drive primeiro, cancele e use "Buscar do Drive".\n\nEnviar mesmo assim?`)) return;
         }
         appState.lastBackup = new Date().toISOString();
-        const content = vaultKey ? await seal(JSON.stringify(appState), vaultKey, vaultSalt) : JSON.stringify(appState);
+        let gk = ''; try { gk = await geminiGetKey(); } catch (e) {}
+        const pacote = JSON.stringify(gk ? Object.assign({}, appState, { _gemKey: gk }) : appState);
+        const content = vaultKey ? await seal(pacote, vaultKey, vaultSalt) : pacote;
         const B = 'consultorio_' + Date.now();
         const meta = remote ? { name: DRIVE_FILE } : { name: DRIVE_FILE, parents: ['appDataFolder'] };
         const body = `--${B}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${B}\r\nContent-Type: application/json\r\n\r\n${content}\r\n--${B}--`;
@@ -5895,12 +5897,15 @@ Qualquer dúvida, estou à disposição. — Beatriz Parente`;
         const aviso = naoEnviado ? '⚠️ Este aparelho tem alterações que ainda NÃO foram enviadas ao Drive. Se continuar, elas serão perdidas.\n\n' : '';
         if (!confirm(`${aviso}Substituir os dados deste aparelho pelos do Drive (salvos em ${fmtDateTime(remote.modifiedTime)})?`)) return;
         if (key) { vaultKey = key; vaultSalt = box.salt; }
+        let gkNova = '';
+        try { const o = JSON.parse(text); if (o && o._gemKey) { gkNova = String(o._gemKey); delete o._gemKey; text = JSON.stringify(o); } } catch (e) {}
         loadState(text);
         saveState();
         await vaultQueue;
         if (readVault(localStorage.getItem(STORAGE_KEY))) {
           Object.keys(localStorage).filter(k => k.startsWith('consultorio_eryda_dutra_') || k === STORAGE_KEY + '_copia_de_seguranca').forEach(k => localStorage.removeItem(k));
         }
+        if (gkNova && !(await geminiGetKey())) { try { localStorage.setItem(GEM_KEY_STORE, vaultKey ? await seal(gkNova, vaultKey, vaultSalt) : gkNova); } catch (e) {} }
         setDriveMarker({ remote: remote.modifiedTime, at: new Date().toISOString(), dir: 'down' });
         showToast('Dados do Drive carregados. Recarregando...');
         setTimeout(() => location.reload(), 900);
