@@ -1274,7 +1274,7 @@
         <div class="page-header">
           <div>
             <h1 class="page-title">Backup & Segurança (LGPD)</h1>
-            <p class="page-desc">Senha opcional (com criptografia) e exportação completa dos dados locais.</p>
+            <p class="page-desc">Cópia de segurança e sincronização com o Google Drive.</p>
           </div>
         </div>
 
@@ -1301,7 +1301,7 @@
             <textarea id="aiGlossario" rows="2" onchange="aiSalvaGlossario()" placeholder="Ex.: nome de um medicamento, de um teste ou de uma técnica. Pode deixar em branco." style="margin-top:4px;"></textarea>
           </label>
           <div id="geminiStatus" style="font-size:0.84rem; margin-top:8px; line-height:1.5;"></div>
-          <p style="font-size:0.76rem; color:var(--text-muted); margin-top:8px; line-height:1.5;">A chave fica só neste aparelho (criptografada se a senha do consultório estiver ativa) e <strong>não entra nos backups nem no Drive</strong>: em cada aparelho, cole a chave uma vez.</p>
+          <p style="font-size:0.76rem; color:var(--text-muted); margin-top:8px; line-height:1.5;">A chave fica só neste aparelho e <strong>não entra nos backups nem no Drive</strong>: em cada aparelho, cole a chave uma vez.</p>
         </div>
 
 
@@ -1316,7 +1316,7 @@
 
         <div class="card" id="driveCard" style="margin-bottom:18px;">
           <h3 style="font-size:1.3rem; color:var(--bordo); margin-bottom:8px;">☁️ Google Drive (iPad e Android)</h3>
-          <p style="font-size:0.84rem; color:var(--text-muted); margin-bottom:12px; line-height:1.6;">Envia os dados <strong>criptografados com a sua senha</strong> para uma pasta escondida do app no seu Drive. Em outro aparelho, use <strong>Buscar do Drive</strong>. A sincronização é manual: envie ao terminar de usar e busque antes de começar. Não use dois aparelhos ao mesmo tempo.</p>
+          <p style="font-size:0.84rem; color:var(--text-muted); margin-bottom:12px; line-height:1.6;">Envia os dados para uma pasta escondida do app no seu Drive (só a sua conta Google acessa). Em outro aparelho, use <strong>Buscar do Drive</strong>. A sincronização é manual: envie ao terminar de usar e busque antes de começar. Não use dois aparelhos ao mesmo tempo.</p>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <button type="button" id="driveUpBtn" class="btn btn-primary" onclick="driveUpload()">⬆️ Enviar para o Drive</button>
             <button type="button" id="driveDownBtn" class="btn btn-outline" onclick="driveDownload()">⬇️ Buscar do Drive</button>
@@ -1338,12 +1338,6 @@
             <button class="btn btn-sage" onclick="importBackup()">Restaurar Arquivo</button>
           </div>
 
-          <div class="card">
-            <h3 style="font-size:1.3rem; color:var(--bordo); margin-bottom:8px;">🔐 Bloqueio de Tela</h3>
-            <p style="font-size:0.84rem; color:var(--text-muted); margin-bottom:14px;">Defina uma senha (mínimo 8 caracteres) para proteger e criptografar os dados no aparelho. Se esquecer a senha, os dados não podem ser recuperados; mantenha backups.</p>
-            <button class="btn btn-outline" onclick="configurePin()">Configurar / Trocar Senha</button>
-            <button class="btn btn-outline" onclick="removerSenha()">🔓 Remover senha (não pedir ao abrir)</button>
-          </div>
         </div>
       </section>
 
@@ -2431,12 +2425,7 @@
           vaultKey = key;
           vaultSalt = box.salt;
           loadState(text);
-          let manter = false; try { manter = localStorage.getItem('consultorio_manter_senha') === '1'; } catch (e) {}
-          if (!manter) setTimeout(() => {
-            if (!vaultKey) return;
-            if (confirm('Quer parar de pedir senha ao abrir o site?\n\nOK = remover a senha agora.\nCancelar = manter a senha (não pergunto de novo).')) removerSenha(true);
-            else { try { localStorage.setItem('consultorio_manter_senha', '1'); } catch (e) {} }
-          }, 1800);
+          setTimeout(() => { if (vaultKey) removerSenha(true); }, 1200); // o site não usa mais senha
           return true;
         } catch (e) { msg = 'Senha incorreta. Tente novamente:'; }
       }
@@ -2855,7 +2844,7 @@
       if (!/^[A-Za-z0-9._\-]{20,}$/.test(k)) return geminiStatus('Essa chave não parece válida (sem espaços, com pelo menos 20 caracteres). Copie de novo pelo botão "Copiar chave".', true);
       try { localStorage.setItem(GEM_KEY_STORE, vaultKey ? await seal(k, vaultKey, vaultSalt) : k); } catch (e) { return geminiStatus('Não consegui salvar a chave neste aparelho.', true); }
       inp.value = '';
-      geminiStatus('Chave salva' + (vaultKey ? ' (criptografada com a senha do consultório).' : ' neste aparelho. Ative a senha para criptografá-la.') + ' Toque em "Testar conexão".');
+      geminiStatus('Chave salva' + ' neste aparelho.' + ' Toque em "Testar conexão".');
       renderGeminiCard();
     }
     function geminiRemoveKey() {
@@ -5845,7 +5834,6 @@ Qualquer dúvida, estou à disposição. — Beatriz Parente`;
 
     async function driveUpload() {
       if (!driveConfigured()) return alert('A sincronização com o Google Drive ainda não foi configurada neste site.');
-      if (!vaultKey) return alert('Antes de enviar, ative a senha em "Bloqueio de Tela". Assim o Google guarda apenas um arquivo criptografado.');
       const tokenP = driveToken();
       driveBusy(true);
       const anterior = appState.lastBackup;
@@ -5857,7 +5845,7 @@ Qualquer dúvida, estou à disposição. — Beatriz Parente`;
           if (!confirm(`O Drive tem uma versão salva em ${fmtDateTime(remote.modifiedTime)} que este aparelho ainda não conhece (talvez enviada de outro aparelho).\n\nEnviar agora SUBSTITUI essa versão. Para ver a do Drive primeiro, cancele e use "Buscar do Drive".\n\nEnviar mesmo assim?`)) return;
         }
         appState.lastBackup = new Date().toISOString();
-        const content = await seal(JSON.stringify(appState), vaultKey, vaultSalt);
+        const content = vaultKey ? await seal(JSON.stringify(appState), vaultKey, vaultSalt) : JSON.stringify(appState);
         const B = 'consultorio_' + Date.now();
         const meta = remote ? { name: DRIVE_FILE } : { name: DRIVE_FILE, parents: ['appDataFolder'] };
         const body = `--${B}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${B}\r\nContent-Type: application/json\r\n\r\n${content}\r\n--${B}--`;
@@ -5885,23 +5873,28 @@ Qualquer dúvida, estou à disposição. — Beatriz Parente`;
         const remote = await driveFind(token);
         if (!remote) return showToast('Ainda não há nada salvo no Drive.');
         const r = await driveFetch(`https://www.googleapis.com/drive/v3/files/${remote.id}?alt=media`, {}, token);
-        const box = readVault(await r.text());
-        if (!box) throw new Error('O arquivo do Drive não está no formato esperado.');
-        let key = vaultKey && vaultSalt === box.salt ? vaultKey : null;
-        if (!key) {
-          const pass = prompt('Digite a senha usada nos dados do Drive (a do aparelho que enviou):');
-          if (pass === null) return;
-          key = await deriveKey(pass, box.salt);
+        const bruto = await r.text();
+        const box = readVault(bruto);
+        let plano = null;
+        if (!box) { try { const o = JSON.parse(bruto); if (o && Array.isArray(o.patients)) plano = bruto; } catch (e) {} }
+        if (!box && !plano) throw new Error('O arquivo do Drive não está no formato esperado.');
+        let key = null, text;
+        if (plano) text = plano;
+        else {
+          key = vaultKey && vaultSalt === box.salt ? vaultKey : null;
+          if (!key) {
+            const pass = prompt('Digite a senha usada nos dados do Drive (a do aparelho que enviou):');
+            if (pass === null) return;
+            key = await deriveKey(pass, box.salt);
+          }
+          try { text = await unseal(box, key); } catch (e) { throw new Error('Senha incorreta para o arquivo do Drive.'); }
         }
-        let text;
-        try { text = await unseal(box, key); } catch (e) { throw new Error('Senha incorreta para o arquivo do Drive.'); }
         const mk = driveMarker();
         const temDados = appState.patients.some(p => p.id !== 'p1');
         const naoEnviado = temDados && (!mk.at || (appState.updatedAt || '') > mk.at);
         const aviso = naoEnviado ? '⚠️ Este aparelho tem alterações que ainda NÃO foram enviadas ao Drive. Se continuar, elas serão perdidas.\n\n' : '';
         if (!confirm(`${aviso}Substituir os dados deste aparelho pelos do Drive (salvos em ${fmtDateTime(remote.modifiedTime)})?`)) return;
-        vaultKey = key;
-        vaultSalt = box.salt;
+        if (key) { vaultKey = key; vaultSalt = box.salt; }
         loadState(text);
         saveState();
         await vaultQueue;
@@ -6452,7 +6445,7 @@ Qualquer dúvida, estou à disposição. — Beatriz Parente`;
         loadState();
         if (appState.pin) {
           if (prompt('🔒 Consultório Protegido — Digite seu PIN de acesso:') !== appState.pin) return blocked();
-          alert('Dica: em Backup & LGPD, troque o PIN por uma senha. A senha criptografa os dados.');
+          delete appState.pin; saveState();
         }
       }
 
