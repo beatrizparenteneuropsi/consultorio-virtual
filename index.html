@@ -2855,7 +2855,7 @@
     }
     function geminiStatus(msg, erro) {
       const el = document.getElementById('geminiStatus');
-      if (el) { el.textContent = msg; el.style.color = erro ? '#A03232' : 'var(--text-main)'; }
+      if (el) { el.textContent = msg; el.style.whiteSpace = 'pre-wrap'; el.style.color = erro ? '#A03232' : 'var(--text-main)'; }
     }
     async function renderGeminiCard() {
       const el = document.getElementById('geminiKeyState');
@@ -2876,6 +2876,7 @@
     function geminiErro(status, body) {
       const msg = (body && body.error && body.error.message) || '';
       if (status === 400 && /API key/i.test(msg)) return 'A chave foi recusada pelo Google. Confira se copiou inteira.';
+      if (status === 403 && /free tier|billing/i.test(msg)) return 'O projeto desta chave não tem acesso gratuito ao Gemini. Ative o faturamento nele (aistudio.google.com/billing) ou use uma chave de um projeto que já funcione. Depois de ativar, espere alguns minutos e teste de novo.';
       if (status === 401 || status === 403) return 'O Google recusou o acesso (' + status + '). Confira a chave e se a API Gemini está ativa no projeto. ' + msg;
       if (status === 404) return 'Modelo não encontrado para esta chave. ' + msg;
       if (status === 429) return 'Limite de uso do Google atingido (HTTP 429). Aguarde alguns minutos e tente de novo. ' + msg;
@@ -2955,6 +2956,11 @@
       if (a >= 0 && b > a) { try { return JSON.parse(t.slice(a, b + 1)); } catch (e) {} }
       throw new Error('A resposta da IA veio em formato inesperado. Tente de novo.');
     }
+    function geminiDiag(key) {
+      const ua = navigator.userAgent || '';
+      const nav = /CriOS/.test(ua) ? 'Chrome (iOS)' : /FxiOS/.test(ua) ? 'Firefox (iOS)' : /iPhone|iPad/.test(ua) ? 'Safari (iOS)' : /Android/.test(ua) ? 'Android' : /Chrome/.test(ua) ? 'Chrome' : 'outro';
+      return '\n\n🔎 Diagnóstico: chave terminada em …' + String(key || '').slice(-4) + ' • tamanho ' + String(key || '').length + ' • envio por ' + (geminiAuthMode === 'query' ? 'URL' : 'cabeçalho') + ' • ' + nav + ' • fuso ' + (Intl.DateTimeFormat().resolvedOptions().timeZone || '?') + ' • ' + (navigator.onLine ? 'online' : 'offline');
+    }
     async function geminiTestConnection() {
       geminiStatus('Testando…');
       const key = await geminiGetKey();
@@ -2965,7 +2971,7 @@
         const r = await geminiFetch('/models?pageSize=200', {}, key);
         const j = await r.json().catch(() => null);
         if (r.ok) todos = (j.models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent')).map(m => m.name.replace(/^models\//, ''));
-        else if (r.status === 401 || r.status === 403 || r.status === 429) return geminiStatus('❌ ' + geminiErro(r.status, j), true);
+        else if (r.status === 401 || r.status === 403 || r.status === 429) return geminiStatus('❌ ' + geminiErro(r.status, j) + geminiDiag(key), true);
         else avisoLista = ' (a lista de modelos não pôde ser lida: ' + r.status + ' ' + ((j && j.error && j.error.message) || '') + ')';
       } catch (e) { return geminiStatus('❌ ' + e.message, true); }
       const ver = n => (n.match(/(\d+(?:\.\d+)?)/) || [0, 0])[1] * 1;
@@ -2985,10 +2991,10 @@
           return geminiStatus('✅ Sucesso! O Google Gemini respondeu: ' + (geminiJson(out).ok || 'ok') + ' (modelo ' + m + ')' + avisoLista);
         } catch (e) {
           ultimo = e;
-          if (!(e.status === 404 || e.status === 400)) break;
+          if (!(e.status === 404 || e.status === 400 || (e.status === 403 && /free tier|billing|not available/i.test(e.message || '')))) break;
         }
       }
-      geminiStatus('❌ ' + (ultimo ? ultimo.message : 'Falha no teste.') + (ultimo && ultimo.raw ? ' [Google: ' + ultimo.raw + ']' : '') + avisoLista + (todos.length ? ' Modelos que a chave enxerga: ' + todos.slice(0, 12).join(', ') + '.' : ''), true);
+      geminiStatus('❌ ' + (ultimo ? ultimo.message : 'Falha no teste.') + (ultimo && ultimo.raw ? ' [Google: ' + ultimo.raw + ']' : '') + avisoLista + (todos.length ? ' Modelos que a chave enxerga: ' + todos.slice(0, 12).join(', ') + '.' : '') + geminiDiag(key), true);
     }
     // Configuração em um toque: abrir o endereço do site com #gk=CHAVE guarda a chave neste aparelho
     async function geminiAplicaLink() {
