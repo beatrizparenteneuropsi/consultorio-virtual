@@ -2880,7 +2880,7 @@
       if (status === 401 || status === 403) return 'O Google recusou o acesso (' + status + '). Confira a chave e se a API Gemini está ativa no projeto. ' + msg;
       if (status === 404) return 'Modelo não encontrado para esta chave. ' + msg;
       if (status === 429) return 'Limite de uso do Google atingido (HTTP 429). Aguarde alguns minutos e tente de novo. ' + msg;
-      if (status >= 500) return 'O Google está instável ou ocupado (HTTP ' + status + '). ' + msg;
+      if (status >= 500) return 'O Google está ocupado no momento (HTTP ' + status + '): sua chave foi aceita, é só um pico de demanda dele. Espere 1 a 2 minutos e tente de novo. ' + msg;
       return 'Erro ' + status + ': ' + msg;
     }
     let geminiAuthMode = 'header';
@@ -2991,7 +2991,7 @@
           return geminiStatus('✅ Sucesso! O Google Gemini respondeu: ' + (geminiJson(out).ok || 'ok') + ' (modelo ' + m + ')' + avisoLista);
         } catch (e) {
           ultimo = e;
-          if (!(e.status === 404 || e.status === 400 || (e.status === 403 && /free tier|billing|not available/i.test(e.message || '')))) break;
+          if (!(e.status === 404 || e.status === 400 || e.status === 429 || e.status >= 500 || (e.status === 403 && /free tier|billing|not available/i.test(e.message || '')))) break;
         }
       }
       geminiStatus('❌ ' + (ultimo ? ultimo.message : 'Falha no teste.') + (ultimo && ultimo.raw ? ' [Google: ' + ultimo.raw + ']' : '') + avisoLista + (todos.length ? ' Modelos que a chave enxerga: ' + todos.slice(0, 12).join(', ') + '.' : '') + geminiDiag(key), true);
@@ -3272,6 +3272,19 @@ Responda SOMENTE em JSON: {"sintese":"texto com as seções","risco":["trecho li
       if (kind === 'evolucao') aiProcessJob(job); else aiRunQueue(); // evolução (só texto) não espera a fila de áudios
       return job;
     }
+    // Refaz com a IA a síntese de uma sessão JÁ SALVA, a partir do texto guardado (o áudio nunca é guardado)
+    let substituirSessao = null;
+    async function refazerSessaoComIA(pid, sid) {
+      const pac = P(pid), ses = pac && pac.sessions.find(x => x.id === sid);
+      if (!ses) return;
+      const base = [ses.text || '', ses.evolution ? 'FICHA DE EVOLUÇÃO JÁ ESCRITA:\n' + ses.evolution : ''].filter(Boolean).join('\n\n').trim();
+      if (!base) return showToast('Esta sessão não tem texto para a IA ler.');
+      if (!(await geminiGetKey())) { alert('Antes, cole a chave do Google Gemini na aba "Backup" (cartão Inteligência Clínica).'); return switchTab('backup'); }
+      if (!confirm('Enviar o texto desta sessão ao Google Gemini para refazer a síntese?\n\nO nome do paciente não é enviado, mas o que estiver escrito no texto, sim. A sessão salva só será trocada quando você abrir o resultado, revisar e salvar.')) return;
+      const texto = 'REGISTRO SALVO DA SESSÃO (veio de transcrição automática do navegador: pode ter erros de reconhecimento e de quem falou; reinterprete com cuidado e não invente nada que não esteja no texto):\n' + base;
+      aiNovoJob('texto', { texto, segments: [], patientId: pid, dateIso: ses.date, replaceId: sid, evolucaoAntiga: ses.evolution || '' });
+      showToast('Refazendo a síntese em segundo plano. Você pode continuar usando o site.');
+    }
     async function aiRunQueue() {
       // até 2 pacientes ao mesmo tempo (antes era um por vez)
       const livres = 2 - aiQueueRunning;
@@ -3342,7 +3355,7 @@ Responda SOMENTE em JSON: {"sintese":"texto com as seções","risco":["trecho li
           segs = job.segments;
         }
         et('Montando o resultado…', 95);
-        aiProntas().unshift({ id: job.id, patientId: job.patientId, dateIso: job.dateIso, modalidade: job.modalidade, kind: job.kind, segments: segs, synthesis: aiComposeSynthesis(resp, segs), at: Date.now() });
+        aiProntas().unshift({ id: job.id, patientId: job.patientId, dateIso: job.dateIso, modalidade: job.modalidade, kind: job.kind, replaceId: job.replaceId || '', evolucaoAntiga: job.evolucaoAntiga || '', segments: segs, synthesis: aiComposeSynthesis(resp, segs), at: Date.now() });
         saveState();
         aiJobs = aiJobs.filter(x => x !== job); // o áudio sai da memória
         showToast('✅ Síntese de ' + aiNomePac(job.patientId) + ' pronta. Toque em "Abrir" no canto da tela.');
@@ -3381,6 +3394,12 @@ Responda SOMENTE em JSON: {"sintese":"texto com as seções","risco":["trecho li
       transcriptSegments = JSON.parse(JSON.stringify(r.segments || []));
       generatedSynthesisText = r.synthesis;
       setSynthBody(r.synthesis);
+      substituirSessao = null;
+      if (r.replaceId) {
+        substituirSessao = { pid: r.patientId, sid: r.replaceId };
+        const ea = document.getElementById('sessionEvolutionArea'); if (ea && !ea.value.trim() && r.evolucaoAntiga) ea.value = r.evolucaoAntiga;
+        showToast('Esta síntese vai SUBSTITUIR a sessão antiga quando você salvar a evolução.');
+      }
       switchTab('prontuario');
       openSmartNotesModal('smartnotes');
     }
@@ -4055,6 +4074,7 @@ Consulta realizada: ${(document.getElementById('modalidadeSel') || {}).value || 
       document.getElementById('sessionSynthArea').value = '';
       switchNotesTab('notas');
       document.getElementById('sessionEvolutionArea').value = '';
+      substituirSessao = null;
       document.getElementById('finishAudioBtn').style.display = 'none';
       discardProcessedSession();
       draftSalvaAtual(true);
@@ -5636,7 +5656,10 @@ Qualquer dúvida, estou à disposição. — Beatriz Parente`;
         const risco = analyzeSession().risco.length > 0 && !patient.risco.some(r => r.date === date);
         const reg = { id: 's_' + Date.now(), date, text, evolution };
         if (autoPendente) { reg.auto = true; reg.revisadoEm = new Date().toISOString(); }
-        patient.sessions.unshift(reg);
+        const velha = substituirSessao && substituirSessao.pid === patientId ? patient.sessions.findIndex(x => x.id === substituirSessao.sid) : -1;
+        if (velha >= 0) { reg.id = patient.sessions[velha].id; reg.refeitoComIA = new Date().toISOString(); delete reg.auto; patient.sessions[velha] = reg; }
+        else patient.sessions.unshift(reg);
+        substituirSessao = null;
         clearSessionEditor();
         saveState();
         showToast('Evolução salva no prontuário!');
@@ -6158,8 +6181,8 @@ Qualquer dúvida, estou à disposição. — Beatriz Parente`;
       container.innerHTML = patient.sessions.map((s, idx) => `
         <div style="border:1px solid var(--border); border-radius:12px; padding:15px; margin-bottom:10px; background:#FFFEFC;">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-            <span class="badge badge-bordo">Sessão #${patient.sessions.length - idx} &bull; ${(s.date || '').split('-').reverse().join('/')}</span>${s.auto ? ' <span class="badge badge-sage">rascunho automático revisado</span>' : ''}
-            <button class="btn btn-sm btn-outline" onclick="deleteSessionNote('${patient.id}', '${s.id}')">Excluir</button>
+            <span class="badge badge-bordo">Sessão #${patient.sessions.length - idx} &bull; ${(s.date || '').split('-').reverse().join('/')}</span>${s.refeitoComIA ? ' <span class="badge badge-sage">refeita com IA</span>' : (s.auto ? ' <span class="badge badge-sage">rascunho automático revisado</span>' : '')}
+            <span style="display:flex; gap:6px; flex-wrap:wrap;"><button class="btn btn-sm btn-primary" onclick="refazerSessaoComIA('${patient.id}', '${s.id}')">✨ Refazer com IA</button><button class="btn btn-sm btn-outline" onclick="deleteSessionNote('${patient.id}', '${s.id}')">Excluir</button></span>
           </div>
           ${s.evolution ? `<div style="white-space:pre-wrap; font-size:0.88rem; margin-bottom:8px;">${snEsc(s.evolution)}</div>` : ''}
           ${s.text ? `<details><summary style="font-size:0.78rem; color:var(--sage); cursor:pointer; font-weight:600;">Ver anotações privadas da sessão</summary><div style="white-space:pre-wrap; font-size:0.84rem; margin-top:6px; color:var(--text-muted);">${snEsc(s.text)}</div></details>` : ''}
